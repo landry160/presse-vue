@@ -55,7 +55,7 @@ export function titleOf(it: Item): string {
 }
 
 /** Type à afficher sous un titre, sauf si le titre le dit déjà (« Image 1 600 × 1 000 »). */
-export const kindLabelFor = (it: Item) => (titleOf(it).startsWith(KIND[it.kind].label) ? "" : KIND[it.kind].label);
+export const kindLabelFor = (it: Item) => (it.kind === "file" || titleOf(it).startsWith(KIND[it.kind].label) ? "" : KIND[it.kind].label);
 
 export function textStats(t: string) {
   return {
@@ -67,7 +67,7 @@ export function textStats(t: string) {
 
 export function metaOf(it: Item): string {
   if (it.kind === "image") return `${it.name ? `${fmtNum(it.w || 0)} × ${fmtNum(it.h || 0)} px · ` : ""}${fmtBytes(it.size)} · ${extFor(it.mime).toUpperCase()}`;
-  if (it.kind === "file") return `${fmtBytes(it.size)} · ${it.mime || "type inconnu"}`;
+  if (it.kind === "file") return `${fileTypeLabel(it.mime, it.name || "")} · ${fmtBytes(it.size)}`;
   const s = textStats(it.text || "");
   return `${fmtNum(s.chars)} caractères · ${fmtNum(s.words)} mots · ${fmtNum(s.lines)} lignes`;
 }
@@ -78,6 +78,34 @@ export function jsonOf(t?: string): unknown {
   try { return JSON.parse(s); } catch { return null; }
 }
 export const prettyJson = (t: string) => { const j = jsonOf(t); return j == null ? t : JSON.stringify(j, null, 2); };
+
+/* Types de fichiers. Attention : « openxmlformats » (Excel, Word) contient « xml » : on compare des types exacts. */
+const TEXT_MIME = /^(text\/|application\/(json|xml|javascript|x-javascript|ecmascript|x-yaml|yaml|x-sh|sql|toml|x-ndjson)$)|\+(json|xml)$/i;
+const TEXT_EXT = /\.(txt|md|csv|tsv|json|xml|ya?ml|log|ini|toml|js|mjs|ts|tsx|jsx|py|cs|cpp|c|h|java|html?|css|sql|sh|ps1|bat)$/i;
+export const isTextFile = (mime = "", name = "") => TEXT_MIME.test(mime) || TEXT_EXT.test(name);
+export const isSpreadsheet = (mime = "", name = "") =>
+  mime === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" || /\.xlsx$/i.test(name);
+
+/** Nom lisible d'un type de fichier (« Classeur Excel » plutôt que « application/vnd.openxmlformats-… »). */
+const TYPE_NAMES: [RegExp, string][] = [
+  [/\.xlsx?$|spreadsheetml|ms-excel/i, "Classeur Excel"],
+  [/\.docx?$|wordprocessingml|msword/i, "Document Word"],
+  [/\.pptx?$|presentationml|ms-powerpoint/i, "Présentation PowerPoint"],
+  [/\.pdf$|\/pdf$/i, "PDF"],
+  [/\.csv$|\/csv$/i, "Tableau CSV"],
+  [/\.(zip|rar|7z|tar|gz)$|zip|rar|7z|tar|gzip/i, "Archive"],
+  [/\.json$|\/json$/i, "JSON"],
+  [/\.(txt|md|log)$|^text\/plain/i, "Texte"],
+];
+export function fileTypeLabel(mime = "", name = ""): string {
+  const s = `${name} ${mime}`;
+  for (const [re, label] of TYPE_NAMES) if (re.test(name) || re.test(mime)) return label;
+  if (mime.startsWith("video/")) return "Vidéo";
+  if (mime.startsWith("audio/")) return "Audio";
+  if (mime.startsWith("image/")) return `Image ${extFor(mime).toUpperCase()}`;
+  const ext = /\.([a-z0-9]{1,6})$/i.exec(name)?.[1];
+  return ext ? `Fichier ${ext.toUpperCase()}` : s.trim() ? "Fichier" : "Type inconnu";
+}
 
 export const isUrl = (t: string) => /^https?:\/\/\S+$/.test(t.trim());
 export const isColor = (t: string) => /^(#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})|rgba?\([^)]+\)|hsla?\([^)]+\))$/i.test(t.trim());

@@ -1,8 +1,8 @@
 "use client";
 import { memo } from "react";
-import { ClipboardPaste, File, FileArchive, FileCode, FileText, Film, Image as ImageIcon, Music, RefreshCw, Trash2, TriangleAlert, Type } from "lucide-react";
+import { ClipboardPaste, File, FileArchive, FileCode, FileSpreadsheet, FileText, Film, Image as ImageIcon, Music, RefreshCw, Trash2, TriangleAlert, Type } from "lucide-react";
 import type { HistStatus, Item } from "@/lib/types";
-import { dayGroup, fmtAgo, fmtBytes, kindLabelFor, titleOf } from "@/lib/format";
+import { dayGroup, fileTypeLabel, fmtAgo, fmtBytes, isSpreadsheet, isTextFile, kindLabelFor, titleOf } from "@/lib/format";
 import { urlFor } from "@/lib/objectUrls";
 import { PasteZone } from "./PasteZone";
 
@@ -15,12 +15,13 @@ export function KindIcon({ it, className }: { it: Item; className?: string }) {
   if (m.startsWith("video/")) return <Film className={className} />;
   if (m.startsWith("audio/")) return <Music className={className} />;
   if (/zip|rar|7z|tar|gzip/.test(m)) return <FileArchive className={className} />;
-  if (m.startsWith("text/") || /json|xml|javascript/.test(m)) return <FileCode className={className} />;
+  if (isSpreadsheet(m, it.name || "") || /\.(xlsx?|ods|csv)$/i.test(it.name || "")) return <FileSpreadsheet className={className} />;
+  if (isTextFile(m, it.name || "")) return <FileCode className={className} />;
   return <File className={className} />;
 }
 
-/** Pour une image sans nom, son poids remplace le type (déjà dans le titre). */
-const metaShort = (it: Item) => (it.kind === "image" ? fmtBytes(it.size) : "");
+/** Image sans nom : son poids (le type est dans le titre). Fichier : son type lisible. */
+const metaShort = (it: Item) => (it.kind === "image" ? fmtBytes(it.size) : it.kind === "file" ? fileTypeLabel(it.mime, it.name || "") : "");
 
 function thumbSrc(it: Item): string | null {
   if (it.thumb) return urlFor(it.thumb);

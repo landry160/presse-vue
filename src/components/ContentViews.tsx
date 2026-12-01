@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { Info } from "lucide-react";
 import type { Item } from "@/lib/types";
-import { fmtBytes } from "@/lib/format";
+import { fileTypeLabel, fmtBytes, isSpreadsheet, isTextFile } from "@/lib/format";
+import dynamic from "next/dynamic";
 import { urlFor } from "@/lib/objectUrls";
 import { KindIcon } from "./History";
 
@@ -46,16 +47,42 @@ export function HtmlPreview({ html, hasImage }: { html: string; hasImage: boolea
   );
 }
 
-const TEXT_EXT = /\.(txt|md|csv|json|xml|ya?ml|log|ini|js|ts|py|cs|cpp|c|h|java|html|css|sql)$/i;
+const SheetView = dynamic(() => import("./SheetView").then((m) => m.SheetView), { ssr: false });
 
-function FileText({ blob, size }: { blob: Blob; size: number }) {
+/** Lit un fichier texte ; s'il contient des octets nuls, c'est du binaire : pas d'aperçu texte. */
+function FileText({ it, size }: { it: Item; size: number }) {
   const [text, setText] = useState<string | null>(null);
-  useEffect(() => { let on = true; blob.text().then((t) => on && setText(t)); return () => { on = false; }; }, [blob]);
+  const [binary, setBinary] = useState(false);
+  useEffect(() => {
+    let on = true;
+    (async () => {
+      const head = new Uint8Array(await it.blob!.slice(0, 8192).arrayBuffer());
+      if (head.includes(0)) { if (on) setBinary(true); return; }
+      const t = await it.blob!.text();
+      if (on) setText(t);
+    })();
+    return () => { on = false; };
+  }, [it.blob]);
+  if (binary) return <NoPreview it={it} />;
   return <TextView text={text ?? "Lecture du fichier…"} size={size} />;
 }
 
+function NoPreview({ it }: { it: Item }) {
+  const big = (it.size || 0) > 5e6;
+  return (
+    <div className="absolute inset-0 overflow-y-auto flex items-center justify-center p-6">
+      <div className="rounded-lg border border-border bg-card shadow-card p-8 w-full max-w-sm text-center">
+        <div className="w-14 h-14 mx-auto rounded-lg bg-soft border border-border flex items-center justify-center text-foreground-2"><KindIcon it={it} className="w-6 h-6" /></div>
+        <p className="mt-4 text-lg font-semibold tracking-tight break-words">{it.name}</p>
+        <p className="mt-1 text-sm text-muted-foreground tabular">{fileTypeLabel(it.mime, it.name || "")} · {fmtBytes(it.size)}</p>
+        <p className="mt-4 text-sm text-foreground-2">{big ? "Trop volumineux pour l'aperçu. Vous pouvez l'enregistrer." : "Pas d'aperçu pour ce type de fichier. Vous pouvez l'enregistrer."}</p>
+      </div>
+    </div>
+  );
+}
+
 export function FileView({ it, textSize }: { it: Item; textSize: number }) {
-  const m = it.mime || "", blob = it.blob!, url = urlFor(blob);
+  const m = it.mime || "", name = it.name || "", blob = it.blob!, url = urlFor(blob);
   if (m.startsWith("video/")) return (
     <div className="absolute inset-0 p-4 flex items-center justify-center bg-[#0C0907]"><video src={url} controls className="max-w-full max-h-full rounded-md" /></div>
   );
@@ -65,17 +92,7 @@ export function FileView({ it, textSize }: { it: Item; textSize: number }) {
     </div>
   );
   if (m === "application/pdf") return <iframe src={url} className="absolute inset-0 w-full h-full" title="Aperçu PDF" />;
-  if (m.startsWith("text/") || /json|xml|javascript|csv|markdown|yaml/.test(m) || TEXT_EXT.test(it.name || "")) {
-    if ((it.size || 0) <= 5e6) return <FileText blob={blob} size={textSize} />;
-  }
-  return (
-    <div className="absolute inset-0 overflow-y-auto flex items-center justify-center p-6">
-      <div className="rounded-lg border border-border bg-card shadow-card p-8 w-full max-w-sm text-center">
-        <div className="w-14 h-14 mx-auto rounded-lg bg-soft border border-border flex items-center justify-center text-foreground-2"><KindIcon it={it} className="w-6 h-6" /></div>
-        <p className="mt-4 text-lg font-semibold tracking-tight break-words">{it.name}</p>
-        <p className="mt-1 text-sm text-muted-foreground tabular">{fmtBytes(it.size)} · {m || "type inconnu"}</p>
-        <p className="mt-4 text-sm text-foreground-2">{(it.size || 0) > 5e6 ? "Trop volumineux pour l'aperçu. Vous pouvez l'enregistrer." : "Pas d'aperçu pour ce type de fichier. Vous pouvez l'enregistrer."}</p>
-      </div>
-    </div>
-  );
+  if (isSpreadsheet(m, name) && (it.size || 0) <= 20e6) return <SheetView blob={blob} />;
+  if (isTextFile(m, name) && (it.size || 0) <= 5e6) return <FileText it={it} size={textSize} />;
+  return <NoPreview it={it} />;
 }

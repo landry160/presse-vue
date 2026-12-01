@@ -39,7 +39,7 @@ Chaque point doit exister dans la version Next.js.
 - [ ] Aperçu couleur si le texte est une couleur CSS
 
 ## Fichiers
-- [ ] Vidéo, audio, PDF, fichiers texte (≤ 5 Mo) ; carte générique sinon
+- [ ] Vidéo, audio, PDF, classeurs Excel .xlsx en tableau avec onglets (≤ 20 Mo), fichiers texte (≤ 5 Mo, jamais un fichier binaire) ; carte générique sinon, avec un nom de type lisible
 
 ## Actions
 - [ ] Recopier (image PNG, HTML riche + texte, texte ; message pour les fichiers)
