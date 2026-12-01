@@ -66,57 +66,68 @@ export function ResizeDialog({ src, ow, oh, viewPct, onClose, onAdd, toast }: Pr
     await onAdd(out, w, h, keepType);
   });
 
-  const spinner = <><LoaderCircle className="w-5 h-5 spin" /><span>Redimensionnement…</span></>;
+  const spinner = <><LoaderCircle className="w-4 h-4 spin" /><span>Un instant…</span></>;
   const presets = [25, 50, 75, 150, 200];
 
   return (
     <Modal onClose={onClose} label="Redimensionner l'image">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-2xl font-black tracking-tight">Redimensionner l&apos;image</h3>
-          <p className="mt-1 text-xs font-bold text-slate-500 dark:text-slate-400 tabular">Originale : {fmtNum(ow)} × {fmtNum(oh)} px</p>
+          <h3 className="text-lg font-semibold tracking-tight">Redimensionner l&apos;image</h3>
+          <p className="mt-0.5 text-sm text-muted-foreground tabular">Originale : {fmtNum(ow)} × {fmtNum(oh)} px</p>
         </div>
         <CloseButton onClick={onClose} />
       </div>
-      <div className="mt-6 text-center">
-        <p className="text-6xl font-black tracking-tighter tabular">{pct} %</p>
-        <p className="mt-1 text-sm font-black tabular text-primary">{fmtNum(w)} × {fmtNum(h)} px</p>
+
+      <div className="mt-5 rounded-md bg-soft border border-border px-4 py-4 flex items-end justify-between gap-3">
+        <p className="text-5xl font-semibold tracking-[-0.03em] tabular leading-none">{pct}<span className="text-2xl text-muted-foreground ml-1">%</span></p>
+        <p className="text-sm font-medium tabular text-accent-foreground pb-0.5">{fmtNum(w)} × {fmtNum(h)} px</p>
       </div>
       <input type="range" className="rng w-full mt-5" min={1} max={400} step={1} value={range} aria-label="Échelle en pourcentage"
         style={{ ["--p" as string]: ((range - 1) / 399) * 100 + "%" }} onChange={(e) => setPct(+e.target.value)} />
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-1.5">
         {presets.map((p) => (
-          <button key={p} onClick={() => setPct(p)} className="btn-glass btn-press h-11 px-4 rounded-2xl text-xs font-black tabular">{p} %</button>
+          <button key={p} onClick={() => setPct(p)} aria-pressed={pct === p}
+            className={`btn h-8 pointer-coarse:h-10 px-3 text-[13px] tabular ${pct === p ? "btn-ghost is-on" : "btn-secondary"}`}>{p} %</button>
         ))}
-        <button onClick={() => setPct(viewPct)} className="btn-glass btn-press h-11 px-4 rounded-2xl text-xs font-black">Taille affichée ({viewPct} %)</button>
+        <button onClick={() => setPct(viewPct)} className="btn btn-secondary h-8 pointer-coarse:h-10 px-3 text-[13px]">Taille affichée · {viewPct} %</button>
       </div>
+
       <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-end gap-2">
         <label className="block">
-          <span className="text-[10px] font-black uppercase tracking-widest opacity-70">Largeur (px)</span>
-          <input type="number" inputMode="numeric" min={1} max={MAX_SIDE} value={wTxt} onChange={(e) => onW(e.target.value)} onBlur={() => setWTxt(String(w))}
-            className="num mt-1.5 w-full h-12 rounded-2xl px-4 text-base font-black tabular" />
+          <span className="text-[13px] font-medium text-foreground-2">Largeur</span>
+          <span className="relative block mt-1.5">
+            <input type="number" inputMode="numeric" min={1} max={MAX_SIDE} value={wTxt} onChange={(e) => onW(e.target.value)} onBlur={() => setWTxt(String(w))}
+              className="num w-full h-10 pointer-coarse:h-11 rounded-md pl-3 pr-9 text-sm font-medium tabular" />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">px</span>
+          </span>
         </label>
-        <button onClick={toggleLock} aria-label="Garder les proportions" aria-pressed={lock}
-          className={`btn-press w-12 h-12 rounded-2xl flex items-center justify-center ${lock ? "active-item" : "btn-glass"}`}>
-          {lock ? <Link className="w-5 h-5" /> : <Unlink className="w-5 h-5" />}
+        <button onClick={toggleLock} aria-label="Garder les proportions" title="Garder les proportions" aria-pressed={lock}
+          className={`btn btn-ghost btn-icon ${lock ? "is-on" : ""}`}>
+          {lock ? <Link className="w-4 h-4" /> : <Unlink className="w-4 h-4" />}
         </button>
         <label className="block">
-          <span className="text-[10px] font-black uppercase tracking-widest opacity-70">Hauteur (px)</span>
-          <input type="number" inputMode="numeric" min={1} max={MAX_SIDE} value={hTxt} onChange={(e) => onH(e.target.value)} onBlur={() => setHTxt(String(h))}
-            className="num mt-1.5 w-full h-12 rounded-2xl px-4 text-base font-black tabular" />
+          <span className="text-[13px] font-medium text-foreground-2">Hauteur</span>
+          <span className="relative block mt-1.5">
+            <input type="number" inputMode="numeric" min={1} max={MAX_SIDE} value={hTxt} onChange={(e) => onH(e.target.value)} onBlur={() => setHTxt(String(h))}
+              className="num w-full h-10 pointer-coarse:h-11 rounded-md pl-3 pr-9 text-sm font-medium tabular" />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">px</span>
+          </span>
         </label>
       </div>
-      <button data-autofocus onClick={copy} disabled={!!busy}
-        className="btn-primary btn-press mt-7 w-full h-14 rounded-full font-black text-base tracking-wide inline-flex items-center justify-center gap-2 disabled:opacity-80">
-        {busy === "copy" ? spinner : <><Copy className="w-5 h-5" /><span>Recopier l&apos;image redimensionnée</span></>}
-      </button>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <button onClick={save} disabled={!!busy} className="btn-glass btn-press h-12 rounded-full font-black text-sm inline-flex items-center justify-center gap-2">
-          {busy === "save" ? spinner : <><Download className="w-4 h-4" />Enregistrer</>}
+
+      <div className="mt-6 pt-5 border-t border-border flex flex-col gap-2">
+        <button data-autofocus onClick={copy} disabled={!!busy} className="btn btn-primary h-11 w-full">
+          {busy === "copy" ? spinner : <><Copy className="w-4 h-4" /><span>Recopier l&apos;image redimensionnée</span></>}
         </button>
-        <button onClick={add} disabled={!!busy} className="btn-glass btn-press h-12 rounded-full font-black text-sm inline-flex items-center justify-center gap-2">
-          {busy === "add" ? spinner : <><Plus className="w-4 h-4" />Ajouter à l&apos;historique</>}
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={save} disabled={!!busy} className="btn btn-secondary">
+            {busy === "save" ? spinner : <><Download className="w-4 h-4" />Enregistrer</>}
+          </button>
+          <button onClick={add} disabled={!!busy} className="btn btn-secondary">
+            {busy === "add" ? spinner : <><Plus className="w-4 h-4" />Ajouter à l&apos;historique</>}
+          </button>
+        </div>
       </div>
     </Modal>
   );

@@ -2,8 +2,8 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 
-/** Modale en verre : panneau centré sur desktop, feuille glissée depuis le bas sur mobile. */
-export function Modal({ onClose, children, label }: { onClose: () => void; children: React.ReactNode; label: string }) {
+/** Fenêtre : panneau centré sur ordinateur, feuille qui monte du bas sur téléphone. */
+export function Modal({ onClose, children, label, width = "sm:max-w-md" }: { onClose: () => void; children: React.ReactNode; label: string; width?: string }) {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
@@ -11,10 +11,10 @@ export function Modal({ onClose, children, label }: { onClose: () => void; child
     return () => prev?.focus?.();
   }, []);
   return (
-    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-sm"
+    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-overlay anim-in"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={panel} role="dialog" aria-modal="true" aria-label={label}
-        className="glass-panel w-full sm:max-w-md rounded-t-[32px] sm:rounded-[32px] p-6 sm:p-8 anim-pop safe-b max-h-[92dvh] overflow-y-auto thin-scroll">
+        className={`w-full ${width} bg-card border border-border shadow-pop rounded-t-lg sm:rounded-lg p-5 sm:p-6 anim-sheet safe-b max-h-[92dvh] overflow-y-auto thin-scroll`}>
         {children}
       </div>
     </div>
@@ -23,8 +23,8 @@ export function Modal({ onClose, children, label }: { onClose: () => void; child
 
 export function CloseButton({ onClick }: { onClick: () => void }) {
   return (
-    <button onClick={onClick} className="btn-glass btn-press w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" aria-label="Fermer">
-      <X className="w-5 h-5" />
+    <button onClick={onClick} className="btn btn-ghost btn-icon h-9 w-9 -mr-1.5 -mt-1 shrink-0 text-muted-foreground" aria-label="Fermer">
+      <X className="w-[18px] h-[18px]" />
     </button>
   );
 }

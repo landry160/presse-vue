@@ -9,7 +9,7 @@ export function fmtBytes(b?: number): string {
   const u = ["o", "Ko", "Mo", "Go"];
   let i = 0;
   while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
-  return (i ? b.toFixed(b < 10 ? 1 : 0) : String(b)) + " " + u[i];
+  return (i ? b.toLocaleString("fr-CA", { maximumFractionDigits: b < 10 ? 1 : 0 }) : String(b)) + " " + u[i];
 }
 
 export function fmtAgo(t: number): string {
@@ -18,6 +18,15 @@ export function fmtAgo(t: number): string {
   if (s < 3600) return `il y a ${Math.round(s / 60)} min`;
   if (s < 86400) return `il y a ${Math.round(s / 3600)} h`;
   return new Date(t).toLocaleDateString("fr-CA", { day: "numeric", month: "short" });
+}
+
+/** Rubrique de l'historique : Aujourd'hui, Hier, ou la date. */
+export function dayGroup(t: number): string {
+  const d = new Date(t), now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  if (t >= start) return "Aujourd'hui";
+  if (t >= start - 86400000) return "Hier";
+  return d.toLocaleDateString("fr-CA", { day: "numeric", month: "long", ...(d.getFullYear() !== now.getFullYear() && { year: "numeric" }) });
 }
 
 export function stamp(): string {
@@ -31,19 +40,22 @@ const EXT: Record<string, string> = {
 };
 export const extFor = (mime = "") => EXT[mime] || (mime.split("/")[1] || "bin").split("+")[0];
 
-export const KIND: Record<Kind, { label: string; bg: string; sh: string }> = {
-  image: { label: "Image", bg: "var(--gradient-primary)", sh: "var(--shadow-primary)" },
-  text: { label: "Texte", bg: "var(--gradient-accent)", sh: "var(--shadow-accent)" },
-  html: { label: "Contenu riche", bg: "linear-gradient(135deg,#FFC800 0%,#FF5100 100%)", sh: "0 10px 20px rgba(255,81,0,.28)" },
-  file: { label: "Fichier", bg: "linear-gradient(135deg,#34e3a0 0%,#0e9f6e 100%)", sh: "0 10px 20px rgba(24,196,128,.3)" },
+export const KIND: Record<Kind, { label: string }> = {
+  image: { label: "Image" },
+  text: { label: "Texte" },
+  html: { label: "Contenu riche" },
+  file: { label: "Fichier" },
 };
 
 export function titleOf(it: Item): string {
-  if (it.kind === "image") return it.name || `Image ${it.w} × ${it.h}`;
+  if (it.kind === "image") return it.name || `Image ${fmtNum(it.w || 0)} × ${fmtNum(it.h || 0)}`;
   if (it.kind === "file") return it.name || "Fichier";
   const t = (it.text || "").trim().replace(/\s+/g, " ");
   return t ? (t.length > 60 ? t.slice(0, 60) + "…" : t) : "Contenu HTML";
 }
+
+/** Type à afficher sous un titre, sauf si le titre le dit déjà (« Image 1 600 × 1 000 »). */
+export const kindLabelFor = (it: Item) => (titleOf(it).startsWith(KIND[it.kind].label) ? "" : KIND[it.kind].label);
 
 export function textStats(t: string) {
   return {
@@ -54,7 +66,7 @@ export function textStats(t: string) {
 }
 
 export function metaOf(it: Item): string {
-  if (it.kind === "image") return `${it.w} × ${it.h} px · ${fmtBytes(it.size)} · ${extFor(it.mime).toUpperCase()}`;
+  if (it.kind === "image") return `${it.name ? `${fmtNum(it.w || 0)} × ${fmtNum(it.h || 0)} px · ` : ""}${fmtBytes(it.size)} · ${extFor(it.mime).toUpperCase()}`;
   if (it.kind === "file") return `${fmtBytes(it.size)} · ${it.mime || "type inconnu"}`;
   const s = textStats(it.text || "");
   return `${fmtNum(s.chars)} caractères · ${fmtNum(s.words)} mots · ${fmtNum(s.lines)} lignes`;

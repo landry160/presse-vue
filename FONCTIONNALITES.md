@@ -55,10 +55,10 @@ Chaque point doit exister dans la version Next.js.
 - [ ] ↑ / ↓ pour naviguer
 
 ## Apparence & divers
-- [ ] Modale Apparence : Clair / Sombre / Système + 5 couleurs, persistance `ui_theme`, suivi du système en direct
+- [ ] Thème Auto / Clair / Sombre dans l'en-tête (un seul bouton sur téléphone), persistance `ui_theme`, suivi du système en direct
 - [ ] Script anti-flash du thème
-- [ ] Toasts (succès / erreur / info), auto-fermeture 4 s
-- [ ] État vide : titre, explication avec touche Ctrl/⌘ selon l'OS, tuiles des types pris en charge
+- [ ] Toasts (succès / erreur / info), en bas à droite (sous l'en-tête sur téléphone), 2,8 s pour un succès, 5 s sinon
+- [ ] État vide : touches Ctrl/⌘ + V dessinées, « Coller » et « Choisir un fichier », types pris en charge, mention de confidentialité ; colonne Historique masquée tant qu'elle est vide
 - [ ] Bouton Coller de l'en-tête masqué sur l'état vide
-- [ ] Fond animé en pause quand un élément est affiché ; `prefers-reduced-motion` respecté
+- [ ] Fond uni (plus d'animation de fond) ; `prefers-reduced-motion` respecté
 - [ ] Échap ferme la modale ouverte

@@ -8,9 +8,9 @@ const Ctx = createContext<(msg: string, type?: ToastType) => void>(() => {});
 export const useToast = () => useContext(Ctx);
 
 const ICON = {
-  success: { I: CircleCheck, color: "#18c480" },
-  error: { I: TriangleAlert, color: "#FF2B5E" },
-  info: { I: Info, color: "var(--primary)" },
+  success: { I: CircleCheck, cls: "text-ok" },
+  error: { I: TriangleAlert, cls: "text-danger" },
+  info: { I: Info, cls: "text-accent-foreground" },
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -19,23 +19,25 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const push = useCallback((msg: string, type: ToastType = "success") => {
     const id = ++next.current;
-    setToasts((t) => [...t.slice(-3), { id, msg, type }]);
-    setTimeout(() => setToasts((t) => t.map((x) => (x.id === id ? { ...x, leaving: true } : x))), 4000);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4300);
+    const life = type === "success" ? 2800 : 5000;
+    setToasts((t) => [...t.slice(-2), { id, msg, type }]);
+    setTimeout(() => setToasts((t) => t.map((x) => (x.id === id ? { ...x, leaving: true } : x))), life);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), life + 250);
   }, []);
 
   return (
     <Ctx.Provider value={push}>
       {children}
-      <div className="fixed z-[90] left-4 right-4 sm:left-auto sm:w-96 flex flex-col gap-2 pointer-events-none" style={{ top: "max(1rem, env(safe-area-inset-top))", right: "1rem" }}>
+      {/* Ordinateur : en bas à droite, loin de l'en-tête. Téléphone : sous l'en-tête, loin de la barre de zoom. */}
+      <div className="fixed z-[90] inset-x-3 top-[calc(env(safe-area-inset-top)+4rem)] sm:top-auto sm:bottom-[max(1rem,env(safe-area-inset-bottom))] sm:inset-x-auto sm:right-4 sm:w-[380px] flex flex-col gap-2 pointer-events-none" aria-live="polite">
         {toasts.map(({ id, msg, type, leaving }) => {
-          const { I, color } = ICON[type];
+          const { I, cls } = ICON[type];
           return (
-            <div key={id} role="status"
-              className="pointer-events-auto glass-panel rounded-2xl px-4 py-3 flex items-start gap-3 anim-slide shadow-[0_15px_40px_rgba(0,0,0,0.08)] transition-all duration-300"
-              style={leaving ? { opacity: 0, transform: "translateY(-8px)" } : undefined}>
-              <I className="w-5 h-5 shrink-0 mt-0.5" style={{ color }} />
-              <p className="text-sm font-bold leading-snug flex-1">{msg}</p>
+            <div key={id} role={type === "error" ? "alert" : "status"}
+              className="pointer-events-auto rounded-md bg-card border border-border shadow-pop px-3.5 py-3 flex items-start gap-2.5 anim-in transition-all duration-200"
+              style={leaving ? { opacity: 0, transform: "translateY(6px)" } : undefined}>
+              <I className={`w-[18px] h-[18px] shrink-0 mt-px ${cls}`} />
+              <p className="text-sm leading-snug flex-1">{msg}</p>
             </div>
           );
         })}

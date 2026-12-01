@@ -10,7 +10,6 @@ import { makeThumb } from "@/lib/media";
 import { revoke } from "@/lib/objectUrls";
 import type { ViewerApi } from "@/lib/viewerEngine";
 import { useTheme } from "@/hooks/useTheme";
-import { Background } from "./Background";
 import { Header } from "./Header";
 import { HistoryPanel, HistoryStrip } from "./History";
 import { EmptyState } from "./EmptyState";
@@ -20,15 +19,14 @@ import dynamic from "next/dynamic";
 const Viewer = dynamic(() => import("./Viewer").then((m) => m.Viewer), { loading: () => <ViewerSkeleton /> });
 const ResizeDialog = dynamic(() => import("./ResizeDialog").then((m) => m.ResizeDialog));
 const ConfirmDialog = dynamic(() => import("./Dialogs").then((m) => m.ConfirmDialog));
-const SettingsDialog = dynamic(() => import("./Dialogs").then((m) => m.SettingsDialog));
 
 function ViewerSkeleton() {
   return (
     <div className="flex-1 flex flex-col">
-      <div className="p-5 lg:px-7 lg:pt-6 flex items-center gap-3 border-b border-white/60 dark:border-white/5">
-        <div className="skel w-24 h-8 rounded-xl" /><div className="flex-1 space-y-2"><div className="skel h-4 rounded-full w-1/3" /><div className="skel h-3 rounded-full w-1/4" /></div>
+      <div className="px-4 py-2.5 flex items-center gap-3 border-b border-border">
+        <div className="skel w-9 h-9 rounded-md" /><div className="flex-1 space-y-2"><div className="skel h-3.5 rounded-full w-1/3" /><div className="skel h-2.5 rounded-full w-1/4" /></div>
       </div>
-      <div className="flex-1 m-5 skel rounded-[28px]" />
+      <div className="flex-1 skel" />
     </div>
   );
 }
@@ -36,7 +34,6 @@ import { ToastProvider, useToast } from "./Toasts";
 
 const MAX_ITEMS = 60;
 type Dialog =
-  | { type: "settings" }
   | { type: "resize"; viewPct: number }
   | { type: "confirm"; title: string; message: string; confirmLabel: string; onConfirm: () => void }
   | null;
@@ -51,7 +48,7 @@ export default function PresseVue() {
 
 function App() {
   const toast = useToast();
-  const { theme, setTheme } = useTheme();
+  const { mode, setMode } = useTheme();
   const [items, setItems] = useState<Item[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [hist, setHist] = useState<HistStatus>("loading");
@@ -247,9 +244,6 @@ function App() {
     return () => document.removeEventListener("keydown", onKey);
   }, [dialog, items, activeId, select, openResize]);
 
-  /* Le fond s'immobilise quand un élément est affiché : le verre n'est plus recalculé à chaque image */
-  useEffect(() => { document.body.classList.toggle("viewing", !!active); }, [active]);
-
   /* La puce active reste visible dans la bande mobile */
   useEffect(() => {
     document.querySelector(`#histStrip [data-id="${activeId}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -259,20 +253,19 @@ function App() {
 
   return (
     <>
-      <Background />
       <div className="h-[100dvh] flex flex-col">
-        <Header showPaste={!!active} onPaste={pasteViaApi} onSettings={() => setDialog({ type: "settings" })} />
-        <div className="flex-1 min-h-0 flex gap-5 p-3 sm:p-4 lg:p-6 safe-x">
-          <HistoryPanel items={items} activeId={activeId} status={hist} tick={tick} onSelect={select} onClear={clearAll} onRetry={loadHistory} />
-          <main className="flex-1 min-w-0 flex flex-col gap-3">
+        <Header showPaste={!!active} mac={mac} onPaste={pasteViaApi} mode={mode} setMode={setMode} />
+        <div className="flex-1 min-h-0 flex">
+          {(hist !== "ready" || items.length > 0) && <HistoryPanel items={items} activeId={activeId} status={hist} tick={tick} onSelect={select} onClear={clearAll} onRetry={loadHistory} />}
+          <main className="flex-1 min-w-0 flex flex-col">
             <HistoryStrip items={items} activeId={activeId} status={hist} onSelect={select} />
-            <section className="flex-1 min-h-0 flex flex-col glass-panel rounded-[28px] lg:rounded-[40px] overflow-hidden" aria-label="Contenu collé">
+            <section className="flex-1 min-h-0 flex flex-col overflow-hidden" aria-label="Contenu collé">
               {active ? (
                 <Viewer key={active.id} it={active} view={view} setView={setView} textSize={textSize} setTextSize={setTextSize}
                   jsonPretty={jsonPretty} setJsonPretty={setJsonPretty} apiRef={apiRef}
                   onCopy={onCopy} onDownload={onDownload} onDelete={() => removeItem(active)} onResize={openResize} />
               ) : (
-                <EmptyState mac={mac} onPaste={pasteViaApi} />
+                <EmptyState mac={mac} onPaste={pasteViaApi} onFiles={(files) => handleClip({ files, html: "", text: "" })} />
               )}
             </section>
           </main>
@@ -280,16 +273,17 @@ function App() {
       </div>
 
       {dragOver && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-6 bg-slate-900/40 backdrop-blur-sm pointer-events-none">
-          <div className="glass-panel rounded-[40px] p-10 text-center anim-pop max-w-md w-full">
-            <div className="w-20 h-20 mx-auto rounded-[28px] btn-primary flex items-center justify-center anim-float"><Upload className="w-9 h-9" /></div>
-            <p className="mt-6 text-3xl font-black tracking-tighter">Déposez pour afficher</p>
-            <p className="mt-2 text-sm font-medium text-slate-500 dark:text-slate-300">Images, vidéos, PDF, texte… tout fichier.</p>
+        <div className="fixed inset-0 z-[70] p-3 bg-overlay pointer-events-none anim-in">
+          <div className="h-full rounded-lg border-2 border-dashed border-primary bg-background/85 flex items-center justify-center">
+            <div className="text-center anim-pop">
+              <div className="w-14 h-14 mx-auto rounded-lg bg-primary text-primary-foreground flex items-center justify-center"><Upload className="w-6 h-6" /></div>
+              <p className="mt-4 text-2xl font-semibold tracking-tight">Déposez pour afficher</p>
+              <p className="mt-1 text-sm text-muted-foreground">Image, PDF, vidéo, texte : tout type de fichier.</p>
+            </div>
           </div>
         </div>
       )}
 
-      {dialog?.type === "settings" && <SettingsDialog theme={theme} setTheme={setTheme} onClose={() => setDialog(null)} />}
       {dialog?.type === "confirm" && (
         <ConfirmDialog title={dialog.title} message={dialog.message} confirmLabel={dialog.confirmLabel}
           onCancel={() => setDialog(null)} onConfirm={() => { dialog.onConfirm(); setDialog(null); }} />

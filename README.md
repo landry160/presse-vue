@@ -16,9 +16,9 @@ Sous Windows, une image copiée (dans Word, un PDF, une page web) reste « coinc
 - **Redimensionner pour de vrai** : nouvelle taille en pixels (curseur, préréglages, proportions verrouillées), puis recopier, enregistrer ou ajouter à l'historique.
 - **Contenu Word / web** : aperçu avec mise en forme, texte brut, code HTML, et rendu image quand Word le fournit.
 - **Texte** : compteur de caractères, mots et lignes, taille du texte ajustable, JSON formaté, aperçu des couleurs (`#0078FF`).
-- **Fichiers** : collez ou glissez-déposez — aperçu des vidéos, de l'audio, des PDF et des fichiers texte.
-- **Historique** local des 60 derniers éléments.
-- Mode clair / sombre / système, 5 thèmes de couleur, mobile et desktop.
+- **Fichiers** : collez, glissez-déposez ou « Choisir un fichier » — aperçu des vidéos, de l'audio, des PDF et des fichiers texte.
+- **Historique** local des 60 derniers éléments, regroupé par jour.
+- Style cuivre sobre, thème Auto / Clair / Sombre, mobile et desktop.
 
 ## Raccourcis
 

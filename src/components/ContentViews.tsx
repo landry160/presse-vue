@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Info } from "lucide-react";
 import type { Item } from "@/lib/types";
-import { KIND, fmtBytes } from "@/lib/format";
+import { fmtBytes } from "@/lib/format";
 import { urlFor } from "@/lib/objectUrls";
 import { KindIcon } from "./History";
 
@@ -11,10 +11,10 @@ export function TextView({ text, size, color }: { text: string; size: number; co
     <>
       {color && (
         <div className="px-5 sm:px-8 pt-5">
-          <div className="h-24 rounded-[28px] border border-white/70 dark:border-white/10 shadow-inner" style={{ background: color }} />
+          <div className="h-24 rounded-lg border border-border" style={{ background: color }} />
         </div>
       )}
-      <pre className={`absolute ${color ? "top-32" : "top-0"} inset-x-0 bottom-0 overflow-auto thin-scroll p-5 sm:p-8 font-mono whitespace-pre-wrap break-words text-slate-900 dark:text-slate-100`}
+      <pre className={`absolute ${color ? "top-32" : "top-0"} inset-x-0 bottom-0 overflow-auto thin-scroll p-5 sm:p-8 font-mono whitespace-pre-wrap break-words text-foreground`}
         style={{ fontSize: size, lineHeight: 1.6 }}>
         {text}
       </pre>
@@ -23,10 +23,10 @@ export function TextView({ text, size, color }: { text: string; size: number; co
 }
 
 export function SourceView({ html }: { html: string }) {
-  return <pre className="absolute inset-0 overflow-auto thin-scroll p-5 sm:p-8 font-mono text-xs whitespace-pre-wrap break-all text-slate-700 dark:text-slate-300">{html}</pre>;
+  return <pre className="absolute inset-0 overflow-auto thin-scroll p-5 sm:p-8 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all text-foreground-2">{html}</pre>;
 }
 
-const FRAME_CSS = `<base target="_blank"><style>html{background:#fff}body{font-family:Inter,Calibri,system-ui,sans-serif;color:#0f172a;padding:28px;margin:0;font-size:16px;line-height:1.55}img{max-width:100%;height:auto}table{border-collapse:collapse}td,th{border:1px solid #cbd5e1;padding:4px 8px}</style>`;
+const FRAME_CSS = `<base target="_blank"><style>html{background:#fff}body{font-family:Inter,Calibri,system-ui,sans-serif;color:#1C1714;padding:32px 40px;margin:0;font-size:16px;line-height:1.55}img{max-width:100%;height:auto}table{border-collapse:collapse}td,th{border:1px solid #E2DAD2;padding:4px 8px}</style>`;
 
 /** Aperçu du HTML collé dans une iframe isolée (aucun script ne s'exécute). */
 export function HtmlPreview({ html, hasImage }: { html: string; hasImage: boolean }) {
@@ -34,14 +34,14 @@ export function HtmlPreview({ html, hasImage }: { html: string; hasImage: boolea
   return (
     <div className="absolute inset-0 p-3 sm:p-5 flex flex-col gap-3">
       {local && (
-        <div className="shrink-0 glass-card rounded-2xl px-4 py-3 text-xs font-bold flex items-center gap-2">
-          <Info className="w-4 h-4 shrink-0" style={{ color: "var(--primary)" }} />
+        <div className="shrink-0 rounded-md border border-border bg-card px-3.5 py-2.5 text-[13px] text-foreground-2 flex items-center gap-2">
+          <Info className="w-4 h-4 shrink-0 text-accent-foreground" />
           Certaines images viennent de fichiers locaux de Word et ne peuvent pas s&apos;afficher ici.
           {hasImage && " Le rendu complet est dans l'onglet « Image »."}
         </div>
       )}
       <iframe sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={FRAME_CSS + html} title="Aperçu du contenu collé"
-        className="flex-1 w-full rounded-[24px] bg-white border border-white/80 shadow-[0_8px_30px_rgba(0,0,0,0.06)]" />
+        className="flex-1 w-full rounded-md bg-white border border-border shadow-card" />
     </div>
   );
 }
@@ -57,11 +57,11 @@ function FileText({ blob, size }: { blob: Blob; size: number }) {
 export function FileView({ it, textSize }: { it: Item; textSize: number }) {
   const m = it.mime || "", blob = it.blob!, url = urlFor(blob);
   if (m.startsWith("video/")) return (
-    <div className="absolute inset-0 p-4 flex items-center justify-center bg-black/80"><video src={url} controls className="max-w-full max-h-full rounded-2xl" /></div>
+    <div className="absolute inset-0 p-4 flex items-center justify-center bg-[#0C0907]"><video src={url} controls className="max-w-full max-h-full rounded-md" /></div>
   );
   if (m.startsWith("audio/")) return (
     <div className="absolute inset-0 flex items-center justify-center p-6">
-      <div className="glass-card rounded-[32px] p-8 w-full max-w-lg"><p className="font-black mb-4 truncate">{it.name}</p><audio src={url} controls className="w-full" /></div>
+      <div className="rounded-lg border border-border bg-card shadow-card p-6 w-full max-w-lg"><p className="font-medium mb-4 truncate">{it.name}</p><audio src={url} controls className="w-full" /></div>
     </div>
   );
   if (m === "application/pdf") return <iframe src={url} className="absolute inset-0 w-full h-full" title="Aperçu PDF" />;
@@ -70,12 +70,11 @@ export function FileView({ it, textSize }: { it: Item; textSize: number }) {
   }
   return (
     <div className="absolute inset-0 overflow-y-auto flex items-center justify-center p-6">
-      <div className="tile p-8 sm:p-10 w-full max-w-md text-center" style={{ background: KIND.file.bg, boxShadow: KIND.file.sh }}>
-        <div className="grid-pat" /><div className="tile-orb" />
-        <div className="relative w-20 h-20 mx-auto rounded-[28px] bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center anim-float"><KindIcon it={it} className="w-9 h-9" /></div>
-        <p className="relative mt-6 text-2xl font-black tracking-tight break-words">{it.name}</p>
-        <p className="relative mt-1 text-sm font-bold opacity-90 tabular">{fmtBytes(it.size)} · {m || "type inconnu"}</p>
-        <p className="relative mt-4 text-sm font-medium opacity-90">{(it.size || 0) > 5e6 ? "Fichier trop volumineux pour l'aperçu — vous pouvez l'enregistrer." : "Aucun aperçu possible pour ce type — vous pouvez l'enregistrer."}</p>
+      <div className="rounded-lg border border-border bg-card shadow-card p-8 w-full max-w-sm text-center">
+        <div className="w-14 h-14 mx-auto rounded-lg bg-soft border border-border flex items-center justify-center text-foreground-2"><KindIcon it={it} className="w-6 h-6" /></div>
+        <p className="mt-4 text-lg font-semibold tracking-tight break-words">{it.name}</p>
+        <p className="mt-1 text-sm text-muted-foreground tabular">{fmtBytes(it.size)} · {m || "type inconnu"}</p>
+        <p className="mt-4 text-sm text-foreground-2">{(it.size || 0) > 5e6 ? "Trop volumineux pour l'aperçu. Vous pouvez l'enregistrer." : "Pas d'aperçu pour ce type de fichier. Vous pouvez l'enregistrer."}</p>
       </div>
     </div>
   );

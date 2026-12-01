@@ -1,44 +1,54 @@
 "use client";
-import { ClipboardPaste, File, FileText, Image as ImageIcon, Type, Upload } from "lucide-react";
+import { useRef } from "react";
+import { ClipboardPaste, File, FileText, FolderOpen, Image as ImageIcon, ShieldCheck, Type } from "lucide-react";
 import { PasteZone } from "./PasteZone";
 
-const TILES = [
-  { I: ImageIcon, t: "Images", d: "Captures, photos, images de Word ou du web", bg: "var(--gradient-primary)", sh: "var(--shadow-primary)" },
-  { I: Type, t: "Texte", d: "Avec compteur, zoom et JSON formaté", bg: "var(--gradient-accent)", sh: "var(--shadow-accent)" },
-  { I: FileText, t: "Word & web", d: "Mise en forme conservée", bg: "linear-gradient(135deg,#FFC800,#FF5100)", sh: "0 10px 20px rgba(255,81,0,.28)" },
-  { I: File, t: "Fichiers", d: "Vidéo, audio, PDF, et plus", bg: "linear-gradient(135deg,#34e3a0,#0e9f6e)", sh: "0 10px 20px rgba(24,196,128,.3)" },
+const TYPES = [
+  { I: ImageIcon, t: "Images", d: "Zoom, plein écran, redimension" },
+  { I: Type, t: "Texte", d: "Compteur, JSON formaté, couleurs" },
+  { I: FileText, t: "Word et web", d: "Mise en forme conservée" },
+  { I: File, t: "Fichiers", d: "PDF, vidéo, audio, texte" },
 ];
 
-export function EmptyState({ mac, onPaste }: { mac: boolean; onPaste: () => void }) {
+export function EmptyState({ mac, onPaste, onFiles }: { mac: boolean; onPaste: () => void; onFiles: (files: File[]) => void }) {
+  const input = useRef<HTMLInputElement>(null);
   return (
-    <div className="flex-1 overflow-y-auto thin-scroll">
-      <div className="min-h-full flex flex-col items-center justify-center text-center p-6 sm:p-10 anim-slide">
-        <div className="w-24 h-24 rounded-[32px] btn-primary flex items-center justify-center anim-float">
-          <ClipboardPaste className="w-11 h-11" />
+    <div className="flex-1 overflow-y-auto thin-scroll p-3 sm:p-4">
+      <div className="min-h-full rounded-lg border-[1.5px] border-dashed border-border-strong flex flex-col items-center justify-center text-center px-5 py-10 sm:px-10 anim-in">
+        <div className="flex items-center gap-2" aria-hidden="true">
+          <span className="keycap h-14 min-w-[84px] px-4 text-lg">{mac ? "⌘" : "Ctrl"}</span>
+          <span className="text-muted-foreground text-lg">+</span>
+          <span className="keycap h-14 w-14 text-lg text-accent-foreground">V</span>
         </div>
-        <h2 className="mt-8 text-4xl sm:text-6xl font-black tracking-tighter leading-[1.02] drop-shadow-sm">Collez n&apos;importe quoi.</h2>
-        <p className="mt-4 text-base sm:text-lg font-medium text-slate-600 dark:text-slate-300 max-w-xl">
-          Une image copiée dans Word, une capture, du texte ou un fichier : appuyez sur{" "}
-          <kbd className="font-sans font-black text-slate-900 dark:text-white bg-white/70 dark:bg-white/10 border border-white/80 dark:border-white/10 rounded-lg px-2 py-0.5 shadow-sm">{mac ? "⌘" : "Ctrl"} + V</kbd>{" "}
-          et on l&apos;affiche en grand.
-        </p>
-        <button onClick={onPaste} className="btn-primary btn-press mt-8 rounded-full px-10 sm:px-12 h-16 font-black text-lg sm:text-xl tracking-wide inline-flex items-center gap-3">
-          <ClipboardPaste className="w-6 h-6" />Coller maintenant
-        </button>
-        <PasteZone className="coarse-only mt-6 w-full max-w-sm" placeholder="Touchez ici, puis « Coller »" label="Zone de collage" />
-        <p className="mt-5 text-xs font-bold text-slate-500 dark:text-slate-400 inline-flex items-center gap-2">
-          <Upload className="w-4 h-4" />Vous pouvez aussi glisser un fichier n&apos;importe où sur la page.
-        </p>
-        <div className="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 w-full max-w-4xl text-left">
-          {TILES.map(({ I, t, d, bg, sh }) => (
-            <div key={t} className="tile p-5 min-h-[132px]" style={{ background: bg, boxShadow: sh }}>
-              <div className="grid-pat" /><div className="tile-orb" />
-              <div className="relative w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center"><I className="w-5 h-5" /></div>
-              <p className="relative mt-4 text-lg font-black tracking-tight">{t}</p>
-              <p className="relative text-xs font-bold opacity-90 leading-snug">{d}</p>
-            </div>
+        <h2 className="mt-7 text-3xl sm:text-[40px] font-semibold tracking-[-0.025em] leading-tight">Collez n&apos;importe quoi</h2>
+        <p className="mt-2 text-base text-muted-foreground max-w-lg text-balance">Image, texte, contenu Word ou fichier : il s&apos;affiche ici, en grand.</p>
+
+        <div className="mt-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+          <button onClick={onPaste} className="btn btn-primary h-11 px-5 text-[15px]">
+            <ClipboardPaste className="w-[18px] h-[18px]" />Coller
+          </button>
+          <button onClick={() => input.current?.click()} className="btn btn-secondary h-11 px-5 text-[15px]">
+            <FolderOpen className="w-[18px] h-[18px]" />Choisir un fichier
+          </button>
+          <input ref={input} type="file" multiple hidden onChange={(e) => { const f = [...(e.target.files || [])]; e.target.value = ""; if (f.length) onFiles(f); }} />
+        </div>
+        <PasteZone className="coarse-only mt-3 w-full max-w-sm" placeholder="Ou touchez ici, puis « Coller »" label="Zone de collage" />
+        <p className="mt-4 text-sm text-muted-foreground hidden sm:block">ou glissez un fichier n&apos;importe où sur la page</p>
+
+        <ul className="hidden sm:grid mt-10 w-full max-w-3xl grid-cols-2 lg:grid-cols-4 rounded-lg border border-border bg-card text-left overflow-hidden">
+          {TYPES.map(({ I, t, d }, i) => (
+            <li key={t} className={`flex items-start gap-3 p-4 border-border ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""}`}>
+              <I className="w-[18px] h-[18px] mt-0.5 shrink-0 text-foreground-2" />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">{t}</span>
+                <span className="block text-[13px] text-muted-foreground leading-snug mt-0.5">{d}</span>
+              </span>
+            </li>
           ))}
-        </div>
+        </ul>
+        <p className="mt-6 text-[13px] text-muted-foreground inline-flex items-center gap-1.5">
+          <ShieldCheck className="w-4 h-4 shrink-0" />Rien ne quitte votre appareil.
+        </p>
       </div>
     </div>
   );
