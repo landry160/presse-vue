@@ -15,13 +15,13 @@ Statuts : [ ] à faire · [~] en cours · [x] fait (date)
 - [x] Chaque conversion crée un élément, le sélectionne et le recopie ; une notification le dit.
 **Tests prévus** : Vitest sur `lib/transform.ts` (CSV avec guillemets et retours de ligne, Markdown avec barres verticales, lignes jointes d'un PDF, casse) et `lib/excelFormat.ts` (pourcentage, dollar, décimales, milliers, général).
 
-## L2 · Extraire le texte d'une image [ ]
+## L2 · Extraire le texte d'une image [x] (2026-12-01)
 **Objectif** : sur une image, « Extraire le texte » donne un élément Texte, déjà recopié.
 **Critères d'acceptation**
-- [ ] Fonctionne sur une capture en français et en anglais, sans aucune requête hors du site.
-- [ ] Barre de progression claire (« Préparation… », « Lecture du texte… 45 % »), annulable.
-- [ ] Aucun texte trouvé : message clair, pas d'élément vide.
-- [ ] Les fichiers de lecture sont copiés dans `public/ocr` au build (non versionnés).
+- [x] Fonctionne sur une capture en français et en anglais, sans aucune requête hors du site.
+- [x] Barre de progression claire (« Préparation… », « Lecture du texte… 45 % »), annulable.
+- [x] Aucun texte trouvé : message clair, pas d'élément vide.
+- [x] Les fichiers de lecture sont copiés dans `public/ocr` au build (non versionnés).
 **Tests prévus** : bout en bout Playwright sur une image de texte générée.
 
 ## L3 · Modifier une capture [ ]

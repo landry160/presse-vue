@@ -40,3 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 out/
+
+# fichiers de lecture du texte, copiés depuis node_modules au build
+/public/ocr/

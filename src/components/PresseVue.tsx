@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Upload } from "lucide-react";
+import { createPortal } from "react-dom";
+import { ScanText, Upload } from "lucide-react";
+import type { OcrProgress } from "@/lib/ocr";
 import type { HistStatus, HtmlView, Item } from "@/lib/types";
 import { KIND, isMac, titleOf, uid } from "@/lib/format";
 import { dbAll, dbClear, dbDel, dbPut, openDb } from "@/lib/db";
@@ -19,6 +21,31 @@ import dynamic from "next/dynamic";
 const Viewer = dynamic(() => import("./Viewer").then((m) => m.Viewer), { loading: () => <ViewerSkeleton /> });
 const ResizeDialog = dynamic(() => import("./ResizeDialog").then((m) => m.ResizeDialog));
 const ConfirmDialog = dynamic(() => import("./Dialogs").then((m) => m.ConfirmDialog));
+
+/** Progression de la lecture du texte : en bas à droite (sous l'en-tête sur téléphone), annulable. */
+function OcrCard({ p, onCancel }: { p: OcrProgress; onCancel: () => void }) {
+  const pct = Math.round(p.stage === "read" ? 30 + p.progress * 70 : p.progress * 30);
+  const stack = typeof document !== "undefined" ? document.getElementById("toast-stack") : null;
+  if (!stack) return null;
+  // Rangée dans la pile des notifications : en tête, jamais par-dessus
+  return createPortal(
+    <div role="status" className="order-first pointer-events-auto rounded-md bg-card border border-border shadow-pop px-3.5 py-3 anim-in">
+      <div className="flex items-center gap-2.5">
+        <ScanText className="w-[18px] h-[18px] shrink-0 text-accent-foreground" />
+        <p className="text-sm font-medium flex-1">{p.stage === "read" ? "Lecture du texte…" : "Préparation de la lecture…"}</p>
+        <span className="text-xs text-muted-foreground tabular">{pct} %</span>
+      </div>
+      <div className="mt-2.5 h-1.5 rounded-full bg-soft overflow-hidden">
+        <div className="h-full rounded-full bg-primary transition-[width] duration-200" style={{ width: `${pct}%` }} />
+      </div>
+      <div className="mt-1.5 flex items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">{p.stage === "prepare" ? "La première fois, le moteur se charge (≈ 8 Mo)." : "Tout se fait sur votre appareil."}</p>
+        <button onClick={onCancel} className="btn btn-ghost h-8 px-2.5 text-[13px] -mr-1.5">Annuler</button>
+      </div>
+    </div>,
+    stack,
+  );
+}
 
 function ViewerSkeleton() {
   return (
@@ -59,6 +86,8 @@ function App() {
   const [dragOver, setDragOver] = useState(false);
   const [mac, setMac] = useState(false);
   const [tick, setTick] = useState(0);
+  const [ocr, setOcr] = useState<OcrProgress | null>(null);
+  const ocrAbort = useRef<AbortController | null>(null);
   const apiRef = useRef<ViewerApi | null>(null);
   const itemsRef = useRef(items);
   useEffect(() => { itemsRef.current = items; }, [items]);
@@ -210,8 +239,30 @@ function App() {
     try { await navigator.clipboard.writeText(text); } catch { copied = false; }
     const it: Item = { id: uid(), createdAt: Date.now(), kind: "text", text, name: what };
     await addItems([it], it.id);
-    toast(copied ? `${what} : copié, prêt à coller` : `${what} : ajouté à l'historique (copie bloquée par le navigateur)`, copied ? "success" : "info");
+    toast(copied ? `${what} : copié, prêt à coller` : `${what} : prêt, cliquez sur « Recopier »`, copied ? "success" : "info");
   }, [addItems, toast]);
+
+  /* Lecture du texte de l'image affichée : le résultat devient un élément Texte, recopié */
+  const runOcr = useCallback(async () => {
+    const src = active;
+    const img = src ? (src.kind === "image" ? src.blob : src.image) : undefined;
+    if (!src || !img || ocrAbort.current) return;
+    const ctrl = new AbortController();
+    ocrAbort.current = ctrl;
+    setOcr({ stage: "prepare", progress: 0 });
+    try {
+      const { readText } = await import("@/lib/ocr");
+      const text = await readText(img, setOcr, ctrl.signal);
+      if (!text) toast("Aucun texte lisible dans cette image.", "info");
+      else await onConvert(text, `Texte de « ${titleOf(src)} »`);
+    } catch (e) {
+      if ((e as Error).name === "AbortError") toast("Lecture du texte annulée", "info");
+      else toast("La lecture du texte a échoué. Réessayez dans un instant.", "error");
+    } finally {
+      ocrAbort.current = null;
+      setOcr(null);
+    }
+  }, [active, onConvert, toast]);
 
   const openResize = useCallback(() => {
     if (active && (active.kind === "image" || (active.kind === "html" && active.image))) setDialog({ type: "resize", viewPct: Math.round((apiRef.current?.scale() ?? 1) * 100) });
@@ -243,6 +294,7 @@ function App() {
         else if (e.key === "1") api.one();
         else if (e.key === "f" || e.key === "F") api.toggleFs();
         else if (e.key === "r" || e.key === "R") openResize();
+        else if (e.key === "e" || e.key === "E") runOcr();
       }
       if ((e.key === "ArrowDown" || e.key === "ArrowUp") && items.length) {
         const i = items.findIndex((x) => x.id === activeId);
@@ -252,7 +304,7 @@ function App() {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [dialog, items, activeId, select, openResize]);
+  }, [dialog, items, activeId, select, openResize, runOcr]);
 
   /* La puce active reste visible dans la bande mobile */
   useEffect(() => {
@@ -273,7 +325,7 @@ function App() {
               {active ? (
                 <Viewer key={active.id} it={active} view={view} setView={setView} textSize={textSize} setTextSize={setTextSize}
                   jsonPretty={jsonPretty} setJsonPretty={setJsonPretty} apiRef={apiRef}
-                  onCopy={onCopy} onDownload={onDownload} onDelete={() => removeItem(active)} onResize={openResize} onConvert={onConvert} />
+                  onCopy={onCopy} onDownload={onDownload} onDelete={() => removeItem(active)} onResize={openResize} onConvert={onConvert} onOcr={runOcr} ocrBusy={!!ocr} />
               ) : (
                 <EmptyState mac={mac} onPaste={pasteViaApi} onFiles={(files) => handleClip({ files, html: "", text: "" })} />
               )}
@@ -281,6 +333,8 @@ function App() {
           </main>
         </div>
       </div>
+
+      {ocr && <OcrCard p={ocr} onCancel={() => ocrAbort.current?.abort()} />}
 
       {dragOver && (
         <div className="fixed inset-0 z-[70] p-3 bg-overlay pointer-events-none anim-in">

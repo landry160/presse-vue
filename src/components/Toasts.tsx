@@ -29,7 +29,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <Ctx.Provider value={push}>
       {children}
       {/* Ordinateur : en bas à droite, loin de l'en-tête. Téléphone : sous l'en-tête, loin de la barre de zoom. */}
-      <div className="fixed z-[90] inset-x-3 top-[calc(env(safe-area-inset-top)+4rem)] sm:top-auto sm:bottom-[max(1rem,env(safe-area-inset-bottom))] sm:inset-x-auto sm:right-4 sm:w-[380px] flex flex-col gap-2 pointer-events-none" aria-live="polite">
+      <div className="fixed z-[90] inset-x-3 top-[calc(env(safe-area-inset-top)+4rem)] sm:top-auto sm:bottom-[max(1rem,env(safe-area-inset-bottom))] sm:inset-x-auto sm:right-4 sm:w-[380px] flex flex-col gap-2 pointer-events-none" aria-live="polite" id="toast-stack">
         {toasts.map(({ id, msg, type, leaving }) => {
           const { I, cls } = ICON[type];
           return (
