@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { AArrowDown, AArrowUp, Braces, CaseLower, CaseSensitive, CaseUpper, Code, Copy, Download, Eraser, ExternalLink, Eye, FileSpreadsheet, Image as ImageIcon, Maximize2, PencilLine, RemoveFormatting, Scaling, ScanText, Table, Trash2, Type, WandSparkles, WrapText, type LucideIcon } from "lucide-react";
+import { AArrowDown, AArrowUp, Braces, CaseLower, CaseSensitive, CaseUpper, Code, Copy, Download, Eraser, ExternalLink, Eye, FileSpreadsheet, Image as ImageIcon, Maximize2, PencilLine, Pin, RemoveFormatting, Scaling, ScanText, Table, Trash2, Type, WandSparkles, WrapText, type LucideIcon } from "lucide-react";
 import type { HtmlView, Item } from "@/lib/types";
 import { KIND, fmtAgo, kindLabelFor, isColor, isSpreadsheet, isUrl, jsonOf, metaOf, prettyJson, titleOf } from "@/lib/format";
 import { cleanSpaces, joinLines, sentenceCase, toCSV, toLower, toMarkdown, toUpper } from "@/lib/transform";
@@ -24,6 +24,7 @@ type Props = {
   onConvert: (text: string, what: string) => void;
   onOcr: () => void; ocrBusy: boolean;
   onEdit: () => void;
+  onPin: () => void;
 };
 
 /** Outil contextuel : icône seule, libellé en infobulle (et visible sur très grand écran). */
@@ -80,7 +81,7 @@ function convertEntries(it: Item, sheet: SheetGrid | null, run: (text: string, w
   return [];
 }
 
-export function Viewer({ it, view, setView, textSize, setTextSize, jsonPretty, setJsonPretty, apiRef, onCopy, onDownload, onDelete, onResize, onConvert, onOcr, ocrBusy, onEdit }: Props) {
+export function Viewer({ it, view, setView, textSize, setTextSize, jsonPretty, setJsonPretty, apiRef, onCopy, onDownload, onDelete, onResize, onConvert, onOcr, ocrBusy, onEdit, onPin }: Props) {
   const [sheet, setSheet] = useState<SheetGrid | null>(null); // feuille affichée d'un classeur, pour « Convertir »
   const entries = convertEntries(it, sheet, onConvert);
   const text = it.text || "";
@@ -153,6 +154,10 @@ export function Viewer({ it, view, setView, textSize, setTextSize, jsonPretty, s
           </>}
           {entries.length > 0 && <Menu label="Convertir" I={WandSparkles} entries={entries} />}
           {(hasTools || entries.length > 0) && <span className="w-px h-5 bg-border mx-1.5" aria-hidden="true" />}
+          <button onClick={onPin} aria-pressed={!!it.pinned} aria-label={it.pinned ? "Retirer des épinglés" : "Épingler"} title={it.pinned ? "Retirer des épinglés (P)" : "Épingler en haut de l'historique (P)"}
+            className={`btn btn-ghost btn-icon h-9 w-9 pointer-coarse:h-11 pointer-coarse:w-11 ${it.pinned ? "is-on" : ""}`}>
+            <Pin className="w-[18px] h-[18px]" />
+          </button>
           {it.kind !== "file" && (
             <button onClick={onCopy} className="btn btn-secondary h-9 pointer-coarse:h-11 px-3 text-[13px]" title="Recopier dans le presse-papiers">
               <Copy className="w-4 h-4" />Recopier

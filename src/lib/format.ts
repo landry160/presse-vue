@@ -70,7 +70,8 @@ export function metaOf(it: Item): string {
   if (it.kind === "image") return `${it.name ? `${fmtNum(it.w || 0)} × ${fmtNum(it.h || 0)} px · ` : ""}${fmtBytes(it.size)} · ${extFor(it.mime).toUpperCase()}`;
   if (it.kind === "file") return `${fileTypeLabel(it.mime, it.name || "")} · ${fmtBytes(it.size)}`;
   const s = textStats(it.text || "");
-  return `${fmtNum(s.chars)} caractères · ${fmtNum(s.words)} mots · ${fmtNum(s.lines)} lignes`;
+  const pl = (n: number, w: string) => `${fmtNum(n)} ${w}${n > 1 ? "s" : ""}`;
+  return `${pl(s.chars, "caractère")} · ${pl(s.words, "mot")} · ${pl(s.lines, "ligne")}`;
 }
 
 export function jsonOf(t?: string): unknown {

@@ -1,5 +1,5 @@
 "use client";
-import { ClipboardPaste, Monitor, Moon, Sun } from "lucide-react";
+import { ClipboardPaste, MonitorDown, Monitor, Moon, Sun } from "lucide-react";
 import type { ThemeMode } from "@/hooks/useTheme";
 
 const MODES = [
@@ -8,8 +8,8 @@ const MODES = [
   { id: "dark", label: "Thème sombre", I: Moon },
 ] as const;
 
-export function Header({ showPaste, mac, onPaste, mode, setMode }: {
-  showPaste: boolean; mac: boolean; onPaste: () => void; mode: ThemeMode; setMode: (m: ThemeMode) => void;
+export function Header({ showPaste, mac, onPaste, mode, setMode, onInstall }: {
+  showPaste: boolean; mac: boolean; onPaste: () => void; mode: ThemeMode; setMode: (m: ThemeMode) => void; onInstall?: () => void;
 }) {
   const idx = Math.max(0, MODES.findIndex((m) => m.id === mode));
   const current = MODES[idx], next = MODES[(idx + 1) % MODES.length];
@@ -22,6 +22,11 @@ export function Header({ showPaste, mac, onPaste, mode, setMode }: {
         <h1 className="text-[15px] font-semibold tracking-tight">Presse-Vue</h1>
         <span className="hidden md:inline text-sm text-muted-foreground border-l border-border pl-3 ml-0.5">Visionneuse de presse-papiers</span>
         <div className="flex-1" />
+        {onInstall && (
+          <button onClick={onInstall} className="btn btn-ghost max-sm:w-10 max-sm:px-0" title="Installer Presse-Vue sur cet appareil" aria-label="Installer l'application">
+            <MonitorDown className="w-[18px] h-[18px]" /><span className="max-sm:hidden">Installer</span>
+          </button>
+        )}
         {/* Téléphone : un seul bouton qui fait défiler Auto → Clair → Sombre */}
         <button className="sm:hidden btn btn-ghost btn-icon text-foreground-2" onClick={() => setMode(next.id)}
           aria-label={`${current.label} : passer au ${next.label.toLowerCase()}`} title={current.label}>

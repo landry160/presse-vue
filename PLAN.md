@@ -40,13 +40,23 @@ Statuts : [ ] à faire · [~] en cours · [x] fait (date)
 - [x] Le poids et les dimensions du résultat sont affichés avant d'enregistrer.
 **Tests prévus** : Vitest sur la recherche de qualité (fonction pure avec encodeur simulé).
 
-## L5 · Historique et app installable [ ]
+## L5 · Historique et app installable [x] (2026-12-01)
 **Objectif** : épingler, chercher ; installer l'app ; l'ouvrir hors ligne.
 **Critères d'acceptation**
-- [ ] Épingler (bouton et touche P) : l'élément passe dans « Épinglés », n'est jamais effacé par la limite de 60.
-- [ ] Recherche (touche /) dans les titres, textes et noms de fichiers ; état « aucun résultat ».
-- [ ] Manifeste, icônes 192 / 512, travailleur de service : l'app se recharge hors ligne après une visite ; bouton « Installer » quand le navigateur le propose.
+- [x] Épingler (bouton et touche P) : l'élément passe dans « Épinglés », n'est jamais effacé par la limite de 60.
+- [x] Recherche (touche /) dans les titres, textes et noms de fichiers ; état « aucun résultat ».
+- [x] Manifeste, icônes 192 / 512, travailleur de service : l'app se recharge hors ligne après une visite ; bouton « Installer » quand le navigateur le propose.
 **Tests prévus** : Playwright hors ligne (contexte offline) après une première visite.
 
-## L6 · Finitions et relecture [ ]
+## L6 · Markdown pour l'IA [ ]
+**Objectif** : un PDF, un Word, un classeur ou un contenu collé se copie ou s'enregistre en Markdown léger (comme MarkItDown), pour qu'une IA le lise avec peu de jetons.
+**Critères d'acceptation**
+- [ ] PDF : texte extrait sur l'appareil, titres reconnus par la taille de police, paragraphes et listes reconstitués.
+- [ ] Word (.docx) : titres, gras, listes et tableaux conservés en Markdown.
+- [ ] Classeur : toutes les feuilles, une section par feuille ; contenu Word ou web collé : tableau et mise en forme en Markdown.
+- [ ] « Copier en Markdown » et « Enregistrer en .md » ; la notification donne la longueur et une estimation des jetons.
+- [ ] Aucune requête hors du site (moteur PDF servi par le site).
+**Tests prévus** : Vitest sur la reconstruction PDF → Markdown (lignes, titres, listes) ; bout en bout sur un vrai PDF et un .docx générés.
+
+## L7 · Finitions et relecture [ ]
 - [ ] Captures aux 4 tailles, clair et sombre ; console propre ; agent `relecteur` ; README et FONCTIONNALITES à jour.

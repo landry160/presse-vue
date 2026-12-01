@@ -1,6 +1,6 @@
 "use client";
 import { memo } from "react";
-import { ClipboardPaste, File, FileArchive, FileCode, FileSpreadsheet, FileText, Film, Image as ImageIcon, Music, RefreshCw, Trash2, TriangleAlert, Type } from "lucide-react";
+import { ClipboardPaste, File, FileArchive, FileCode, FileSpreadsheet, FileText, Film, Image as ImageIcon, Music, Pin, RefreshCw, Search, Trash2, TriangleAlert, Type, X } from "lucide-react";
 import type { HistStatus, Item } from "@/lib/types";
 import { dayGroup, fileTypeLabel, fmtAgo, fmtBytes, isSpreadsheet, isTextFile, kindLabelFor, titleOf } from "@/lib/format";
 import { urlFor } from "@/lib/objectUrls";
@@ -57,7 +57,10 @@ const Row = memo(function Row({ it, active, onSelect }: { it: Item; active: bool
       <Thumb it={it} size="w-10 h-10" />
       <span className="min-w-0 flex-1">
         <span className={`block text-sm font-medium truncate ${active ? "text-accent-foreground" : ""}`}>{titleOf(it)}</span>
-        <span className="block text-xs text-muted-foreground mt-0.5 truncate">{[kindLabelFor(it) || metaShort(it), fmtAgo(it.createdAt)].filter(Boolean).join(" · ")}</span>
+        <span className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5 min-w-0">
+          {it.pinned && <Pin className="w-3 h-3 shrink-0 text-accent-foreground" aria-label="Épinglé" />}
+          <span className="truncate">{[kindLabelFor(it) || metaShort(it), fmtAgo(it.createdAt)].filter(Boolean).join(" · ")}</span>
+        </span>
       </span>
     </button>
   );
@@ -73,21 +76,38 @@ const Chip = memo(function Chip({ it, active, onSelect }: { it: Item; active: bo
 });
 
 type Props = { items: Item[]; activeId: string | null; status: HistStatus; tick: number; onSelect: (id: string) => void; onClear: () => void; onRetry: () => void };
+type PanelProps = Props & { total: number; query: string; setQuery: (q: string) => void };
 
-export function HistoryPanel({ items, activeId, status, tick, onSelect, onClear, onRetry }: Props) {
+export function HistoryPanel({ items, total, query, setQuery, activeId, status, tick, onSelect, onClear, onRetry }: PanelProps) {
   let last = "";
   return (
     <aside className="hidden lg:flex w-72 shrink-0 flex-col border-r border-border bg-background-2" aria-label="Historique">
       <div className="h-12 shrink-0 pl-4 pr-2 flex items-center gap-2">
         <span className="text-sm font-semibold">Historique</span>
-        {items.length > 0 && <span className="tabular text-xs text-muted-foreground">{items.length}</span>}
+        {total > 0 && <span className="tabular text-xs text-muted-foreground">{query ? `${items.length} sur ${total}` : total}</span>}
         <div className="flex-1" />
-        {items.length > 0 && (
+        {total > 0 && (
           <button onClick={onClear} title="Vider l'historique" aria-label="Vider l'historique" className="btn btn-ghost btn-icon h-8 w-8 text-muted-foreground hover:text-danger">
             <Trash2 className="w-4 h-4" />
           </button>
         )}
       </div>
+      {total > 0 && (
+        <div className="px-3 pb-2">
+          <label className="relative block">
+            <span className="sr-only">Rechercher dans l&apos;historique</span>
+            <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <input id="hist-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher"
+              onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); if (query) setQuery(""); else e.currentTarget.blur(); } }}
+              className="num w-full h-9 rounded-md pl-8 pr-8 text-sm [&::-webkit-search-cancel-button]:hidden" />
+            {query ? (
+              <button onClick={() => setQuery("")} aria-label="Effacer la recherche" className="absolute right-1 top-1/2 -translate-y-1/2 w-7 h-7 rounded-sm grid place-items-center text-muted-foreground hover:text-foreground hover:bg-hover">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            ) : <span className="kbd absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">/</span>}
+          </label>
+        </div>
+      )}
       <div className="flex-1 min-h-0 overflow-y-auto thin-scroll px-2 pb-3">
         {status === "loading" ? (
           Array.from({ length: 7 }, (_, i) => (
@@ -102,11 +122,16 @@ export function HistoryPanel({ items, activeId, status, tick, onSelect, onClear,
             <p className="mt-1.5 text-[13px] text-muted-foreground leading-snug">Vous pouvez coller quand même : les éléments resteront jusqu&apos;à la fermeture de la page.</p>
             <button onClick={onRetry} className="btn btn-secondary h-9 mt-3 text-[13px]"><RefreshCw className="w-3.5 h-3.5" />Réessayer</button>
           </div>
+        ) : !items.length && query ? (
+          <div className="px-2 py-3">
+            <p className="text-[13px] text-muted-foreground">Aucun résultat pour « {query} ».</p>
+            <button onClick={() => setQuery("")} className="btn btn-secondary h-8 mt-2 text-[13px]">Effacer la recherche</button>
+          </div>
         ) : !items.length ? (
           <p className="px-2 py-3 text-[13px] text-muted-foreground leading-relaxed">Ce que vous collez s&apos;ajoute ici. Les 60 derniers éléments sont gardés sur cet appareil.</p>
         ) : (
           items.map((it) => {
-            const g = dayGroup(it.createdAt), head = g !== last;
+            const g = it.pinned ? "Épinglés" : dayGroup(it.createdAt), head = g !== last;
             last = g;
             return (
               <div key={it.id}>

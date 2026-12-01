@@ -20,6 +20,8 @@ export type Item = {
   image?: Blob;
   iw?: number;
   ih?: number;
+  /** Épinglé : affiché en premier, jamais effacé par la limite de l'historique */
+  pinned?: boolean;
   /** Miniature légère pour l'historique */
   thumb?: Blob | null;
 };

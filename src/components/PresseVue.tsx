@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ScanText, Upload } from "lucide-react";
 import type { OcrProgress } from "@/lib/ocr";
@@ -9,9 +9,11 @@ import { dbAll, dbClear, dbDel, dbPut, openDb } from "@/lib/db";
 import { fromDataTransfer, ingest, readClipboardApi, type Clip } from "@/lib/ingest";
 import { copyItem, downloadItem } from "@/lib/actions";
 import { makeThumb } from "@/lib/media";
+import { matches, ordered } from "@/lib/search";
 import { revoke } from "@/lib/objectUrls";
 import type { ViewerApi } from "@/lib/viewerEngine";
 import { useTheme } from "@/hooks/useTheme";
+import { usePwa } from "@/hooks/usePwa";
 import { Header } from "./Header";
 import { HistoryPanel, HistoryStrip } from "./History";
 import { EmptyState } from "./EmptyState";
@@ -78,6 +80,8 @@ export default function PresseVue() {
 function App() {
   const toast = useToast();
   const { mode, setMode } = useTheme();
+  const onInstalled = useCallback(() => toast("Presse-Vue est installée : retrouvez-la avec vos applications"), [toast]);
+  const { canInstall, install } = usePwa(onInstalled);
   const [items, setItems] = useState<Item[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [hist, setHist] = useState<HistStatus>("loading");
@@ -89,12 +93,15 @@ function App() {
   const [mac, setMac] = useState(false);
   const [tick, setTick] = useState(0);
   const [ocr, setOcr] = useState<OcrProgress | null>(null);
+  const [query, setQuery] = useState("");
   const ocrAbort = useRef<AbortController | null>(null);
   const apiRef = useRef<ViewerApi | null>(null);
   const itemsRef = useRef(items);
   useEffect(() => { itemsRef.current = items; }, [items]);
 
   const active = items.find((i) => i.id === activeId) || null;
+  /* Ce que montre l'historique : épinglés d'abord, filtrés par la recherche (les flèches suivent cet ordre) */
+  const shown = useMemo(() => ordered(items).filter((i) => matches(i, query)), [items, query]);
 
   const select = useCallback((id: string | null) => {
     setActiveId(id); setView("preview"); setJsonPretty(false);
@@ -130,7 +137,13 @@ function App() {
   const addItems = useCallback(async (list: Item[], pick: string) => {
     for (const it of list) { try { await dbPut(it); } catch { /* reste en mémoire */ } }
     const next = [...list.slice().reverse(), ...itemsRef.current];
-    const removed = next.splice(MAX_ITEMS);
+    // Au-delà de la limite, on retire les plus anciens, jamais un épinglé
+    const removed: Item[] = [];
+    while (next.length > MAX_ITEMS) {
+      const idx = next.findLastIndex((i) => !i.pinned);
+      if (idx < 0) break;
+      removed.push(...next.splice(idx, 1));
+    }
     itemsRef.current = next;
     setItems(next);
     removed.forEach((o) => { revoke(o.blob, o.image, o.thumb); dbDel(o.id).catch(() => {}); });
@@ -210,18 +223,27 @@ function App() {
   }, [toast]);
 
   const clearAll = useCallback(() => {
-    const n = itemsRef.current.length;
-    if (!n) return toast("L'historique est déjà vide", "info");
+    const gone = itemsRef.current.filter((i) => !i.pinned), kept = itemsRef.current.length - gone.length;
+    if (!gone.length) return toast(kept ? "Il ne reste que des éléments épinglés" : "L'historique est déjà vide", "info");
     setDialog({
       type: "confirm", title: "Vider l'historique ?", confirmLabel: "Tout effacer",
-      message: `Les ${n} éléments collés seront effacés de Presse-Vue. Votre presse-papiers n'est pas touché.`,
+      message: `${gone.length > 1 ? `Les ${gone.length} éléments seront effacés` : "L'élément sera effacé"} de Presse-Vue${kept ? `, sauf ${kept > 1 ? `les ${kept} épinglés` : "l'épinglé"}` : ""}. Votre presse-papiers n'est pas touché.`,
       onConfirm: () => {
-        itemsRef.current.forEach((i) => revoke(i.blob, i.image, i.thumb));
-        setItems([]); setActiveId(null);
-        dbClear().catch(() => {});
+        gone.forEach((i) => { revoke(i.blob, i.image, i.thumb); dbDel(i.id).catch(() => {}); });
+        const rest = itemsRef.current.filter((i) => i.pinned);
+        if (!rest.length) dbClear().catch(() => {});
+        setItems(rest);
+        setActiveId((cur) => (rest.some((i) => i.id === cur) ? cur : rest[0]?.id || null));
         toast("Historique vidé");
       },
     });
+  }, [toast]);
+
+  const togglePin = useCallback((it: Item) => {
+    const next = { ...it, pinned: !it.pinned };
+    setItems((list) => list.map((x) => (x.id === it.id ? next : x)));
+    dbPut(next).catch(() => {});
+    toast(next.pinned ? "Épinglé : il restera en haut de l'historique" : "Retiré des épinglés", "info");
   }, [toast]);
 
   const onCopy = useCallback(async () => {
@@ -316,15 +338,17 @@ function App() {
         else if (e.key === "e" || e.key === "E") runOcr();
         else if (e.key === "m" || e.key === "M") openEdit();
       }
-      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && items.length) {
-        const i = items.findIndex((x) => x.id === activeId);
-        const n = items[Math.min(items.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))];
+      if (e.key === "/") { const f = document.getElementById("hist-search"); if (f) { e.preventDefault(); f.focus(); } return; }
+      if ((e.key === "p" || e.key === "P") && active) { togglePin(active); return; }
+      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && shown.length) {
+        const i = shown.findIndex((x) => x.id === activeId);
+        const n = shown[Math.min(shown.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))];
         if (n && n.id !== activeId) { e.preventDefault(); select(n.id); }
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [dialog, items, activeId, select, openResize, runOcr, openEdit]);
+  }, [dialog, shown, active, activeId, select, openResize, runOcr, openEdit, togglePin]);
 
   /* La puce active reste visible dans la bande mobile */
   useEffect(() => {
@@ -336,16 +360,16 @@ function App() {
   return (
     <>
       <div className="h-[100dvh] flex flex-col">
-        <Header showPaste={!!active} mac={mac} onPaste={pasteViaApi} mode={mode} setMode={setMode} />
+        <Header showPaste={!!active} mac={mac} onPaste={pasteViaApi} mode={mode} setMode={setMode} onInstall={canInstall ? install : undefined} />
         <div className="flex-1 min-h-0 flex">
-          {(hist !== "ready" || items.length > 0) && <HistoryPanel items={items} activeId={activeId} status={hist} tick={tick} onSelect={select} onClear={clearAll} onRetry={loadHistory} />}
+          {(hist !== "ready" || items.length > 0) && <HistoryPanel items={shown} total={items.length} query={query} setQuery={setQuery} activeId={activeId} status={hist} tick={tick} onSelect={select} onClear={clearAll} onRetry={loadHistory} />}
           <main className="flex-1 min-w-0 flex flex-col">
-            <HistoryStrip items={items} activeId={activeId} status={hist} onSelect={select} />
+            <HistoryStrip items={ordered(items)} activeId={activeId} status={hist} onSelect={select} />
             <section className="flex-1 min-h-0 flex flex-col overflow-hidden" aria-label="Contenu collé">
               {active ? (
                 <Viewer key={active.id} it={active} view={view} setView={setView} textSize={textSize} setTextSize={setTextSize}
                   jsonPretty={jsonPretty} setJsonPretty={setJsonPretty} apiRef={apiRef}
-                  onCopy={onCopy} onDownload={onDownload} onDelete={() => removeItem(active)} onResize={openResize} onConvert={onConvert} onOcr={runOcr} ocrBusy={!!ocr} onEdit={openEdit} />
+                  onCopy={onCopy} onDownload={onDownload} onDelete={() => removeItem(active)} onResize={openResize} onConvert={onConvert} onOcr={runOcr} ocrBusy={!!ocr} onEdit={openEdit} onPin={() => togglePin(active)} />
               ) : (
                 <EmptyState mac={mac} onPaste={pasteViaApi} onFiles={(files) => handleClip({ files, html: "", text: "" })} />
               )}

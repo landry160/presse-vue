@@ -20,6 +20,7 @@ Passer de la visionneuse à **coller → transformer → recopier**, en un ou de
 4. **Convertir** : tableau → CSV ou Markdown ; texte nettoyé (lignes jointes, espaces, casse) ; image dans un format et sous un poids cible.
 5. **Historique** : épingles (jamais effacées) et recherche.
 6. **Installable** (PWA) et utilisable hors ligne après la première visite.
+7. **Markdown pour l'IA** : PDF, Word, classeur ou contenu collé → Markdown léger, copié ou enregistré en .md.
 
 ## Ce qui ne doit pas changer
 - Le style cuivre sobre de la refonte du 1er décembre (jetons, une seule couleur vive, Auto / Clair / Sombre).
@@ -31,7 +32,7 @@ Passer de la visionneuse à **coller → transformer → recopier**, en un ou de
 - Comptes, synchronisation entre appareils, partage par lien.
 - Recevoir un partage depuis une autre app du téléphone (share target).
 - Déplacer ou modifier une annotation déjà posée (on annule à la place).
-- Lire le texte d'un PDF ou d'une vidéo.
+- Lire le texte d'une vidéo.
 - Recherche dans l'historique sur téléphone (vient plus tard si besoin).
 
 ## Décisions
@@ -48,6 +49,7 @@ Passer de la visionneuse à **coller → transformer → recopier**, en un ou de
 | 2026-12-01 | Tests | Vitest 5.1.0 sur la logique pure (`src/lib`) | Les conversions doivent rester exactes |
 
 ## Retours
+- 2026-12-01 : « copier ou enregistrer le fichier en markitdown […] pour que ca soit plus facile a claude ou autre d'IA de lire sans avoir a consommer trop de tokens » → lot L6, le PDF sort du « hors de portée ».
 - 2026-12-01 : « pas asssez haute gamme, professionnel, moderne, simple d'utilisation » → refonte cuivre, moins d'options visibles.
 - 2026-12-01 : classeur Excel affiché en caractères illisibles → détection du texte stricte, aperçu en tableau.
 - 2026-12-01 : « a quoi ca sert vraiment » → l'app doit transformer, pas seulement montrer.
