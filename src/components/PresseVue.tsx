@@ -20,6 +20,7 @@ import dynamic from "next/dynamic";
 // Chargés à la demande : l'écran d'accueil n'a besoin ni de la visionneuse ni des modales.
 const Viewer = dynamic(() => import("./Viewer").then((m) => m.Viewer), { loading: () => <ViewerSkeleton /> });
 const ResizeDialog = dynamic(() => import("./ResizeDialog").then((m) => m.ResizeDialog));
+const ImageEditor = dynamic(() => import("./ImageEditor").then((m) => m.ImageEditor));
 const ConfirmDialog = dynamic(() => import("./Dialogs").then((m) => m.ConfirmDialog));
 
 /** Progression de la lecture du texte : en bas à droite (sous l'en-tête sur téléphone), annulable. */
@@ -62,6 +63,7 @@ import { ToastProvider, useToast } from "./Toasts";
 const MAX_ITEMS = 60;
 type Dialog =
   | { type: "resize"; viewPct: number }
+  | { type: "edit"; item: Item; src: Blob }
   | { type: "confirm"; title: string; message: string; confirmLabel: string; onConfirm: () => void }
   | null;
 
@@ -163,6 +165,7 @@ function App() {
 
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
+      if (document.querySelector("[data-editor]")) return; // l'éditeur est ouvert : on ne change pas d'image
       const t = e.target as HTMLElement;
       if (t && /INPUT|TEXTAREA/.test(t.tagName)) return; // laisse coller dans les champs de saisie
       e.preventDefault();
@@ -177,10 +180,10 @@ function App() {
   useEffect(() => {
     let depth = 0;
     const hasFiles = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
-    const enter = (e: DragEvent) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; setDragOver(true); };
+    const enter = (e: DragEvent) => { if (!hasFiles(e) || document.querySelector("[data-editor]")) return; e.preventDefault(); depth++; setDragOver(true); };
     const over = (e: DragEvent) => { if (hasFiles(e)) e.preventDefault(); };
     const leave = (e: DragEvent) => { if (!hasFiles(e)) return; if (--depth <= 0) { depth = 0; setDragOver(false); } };
-    const drop = (e: DragEvent) => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; setDragOver(false); handleClip(fromDataTransfer(e.dataTransfer)); };
+    const drop = (e: DragEvent) => { if (!hasFiles(e)) return; if (document.querySelector("[data-editor]")) { e.preventDefault(); return; } e.preventDefault(); depth = 0; setDragOver(false); handleClip(fromDataTransfer(e.dataTransfer)); };
     window.addEventListener("dragenter", enter); window.addEventListener("dragover", over);
     window.addEventListener("dragleave", leave); window.addEventListener("drop", drop);
     return () => {
@@ -264,6 +267,21 @@ function App() {
     }
   }, [active, onConvert, toast]);
 
+  /* Éditeur : l'élément est figé à l'ouverture (un collage pendant l'édition ne le change pas) */
+  const openEdit = useCallback(() => {
+    const src = active ? (active.kind === "image" ? active.blob : active.image) : undefined;
+    if (active && src) setDialog({ type: "edit", item: active, src });
+  }, [active]);
+
+  const onEdited = useCallback(async (blob: Blob, w: number, h: number, copied: boolean) => {
+    const base = dialog?.type === "edit" ? titleOf(dialog.item) : "Image";
+    const it: Item = { id: uid(), createdAt: Date.now(), kind: "image", blob, mime: "image/png", size: blob.size, w, h, name: `${base} (modifiée)` };
+    it.thumb = await makeThumb(blob, w, h);
+    setDialog(null);
+    await addItems([it], it.id);
+    toast(copied ? "Image modifiée : copiée, prête à coller" : "Image modifiée : prête, cliquez sur « Recopier »", copied ? "success" : "info");
+  }, [dialog, addItems, toast]);
+
   const openResize = useCallback(() => {
     if (active && (active.kind === "image" || (active.kind === "html" && active.image))) setDialog({ type: "resize", viewPct: Math.round((apiRef.current?.scale() ?? 1) * 100) });
   }, [active]);
@@ -279,6 +297,7 @@ function App() {
   /* ---------- Clavier ---------- */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (dialog?.type === "edit") return; // l'éditeur gère son clavier
       const t = e.target as HTMLElement;
       if (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.closest?.('[role="menu"]')) return;
       if (e.key === "Escape") {
@@ -295,6 +314,7 @@ function App() {
         else if (e.key === "f" || e.key === "F") api.toggleFs();
         else if (e.key === "r" || e.key === "R") openResize();
         else if (e.key === "e" || e.key === "E") runOcr();
+        else if (e.key === "m" || e.key === "M") openEdit();
       }
       if ((e.key === "ArrowDown" || e.key === "ArrowUp") && items.length) {
         const i = items.findIndex((x) => x.id === activeId);
@@ -304,7 +324,7 @@ function App() {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [dialog, items, activeId, select, openResize, runOcr]);
+  }, [dialog, items, activeId, select, openResize, runOcr, openEdit]);
 
   /* La puce active reste visible dans la bande mobile */
   useEffect(() => {
@@ -325,7 +345,7 @@ function App() {
               {active ? (
                 <Viewer key={active.id} it={active} view={view} setView={setView} textSize={textSize} setTextSize={setTextSize}
                   jsonPretty={jsonPretty} setJsonPretty={setJsonPretty} apiRef={apiRef}
-                  onCopy={onCopy} onDownload={onDownload} onDelete={() => removeItem(active)} onResize={openResize} onConvert={onConvert} onOcr={runOcr} ocrBusy={!!ocr} />
+                  onCopy={onCopy} onDownload={onDownload} onDelete={() => removeItem(active)} onResize={openResize} onConvert={onConvert} onOcr={runOcr} ocrBusy={!!ocr} onEdit={openEdit} />
               ) : (
                 <EmptyState mac={mac} onPaste={pasteViaApi} onFiles={(files) => handleClip({ files, html: "", text: "" })} />
               )}
@@ -351,6 +371,9 @@ function App() {
       {dialog?.type === "confirm" && (
         <ConfirmDialog title={dialog.title} message={dialog.message} confirmLabel={dialog.confirmLabel}
           onCancel={() => setDialog(null)} onConfirm={() => { dialog.onConfirm(); setDialog(null); }} />
+      )}
+      {dialog?.type === "edit" && (
+        <ImageEditor src={dialog.src} onClose={() => setDialog(null)} onDone={onEdited} toast={toast} />
       )}
       {dialog?.type === "resize" && active && resizeSrc && (
         <ResizeDialog src={resizeSrc} ow={(active.kind === "image" ? active.w : active.iw) || 1} oh={(active.kind === "image" ? active.h : active.ih) || 1}

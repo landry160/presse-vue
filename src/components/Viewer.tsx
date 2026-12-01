@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { AArrowDown, AArrowUp, Braces, CaseLower, CaseSensitive, CaseUpper, Code, Copy, Download, Eraser, ExternalLink, Eye, FileSpreadsheet, Image as ImageIcon, Maximize2, RemoveFormatting, Scaling, ScanText, Table, Trash2, Type, WandSparkles, WrapText, type LucideIcon } from "lucide-react";
+import { AArrowDown, AArrowUp, Braces, CaseLower, CaseSensitive, CaseUpper, Code, Copy, Download, Eraser, ExternalLink, Eye, FileSpreadsheet, Image as ImageIcon, Maximize2, PencilLine, RemoveFormatting, Scaling, ScanText, Table, Trash2, Type, WandSparkles, WrapText, type LucideIcon } from "lucide-react";
 import type { HtmlView, Item } from "@/lib/types";
 import { KIND, fmtAgo, kindLabelFor, isColor, isSpreadsheet, isUrl, jsonOf, metaOf, prettyJson, titleOf } from "@/lib/format";
 import { cleanSpaces, joinLines, sentenceCase, toCSV, toLower, toMarkdown, toUpper } from "@/lib/transform";
@@ -23,6 +23,7 @@ type Props = {
   /** Crée un élément Texte avec le résultat, le sélectionne et le recopie. */
   onConvert: (text: string, what: string) => void;
   onOcr: () => void; ocrBusy: boolean;
+  onEdit: () => void;
 };
 
 /** Outil contextuel : icône seule, libellé en infobulle (et visible sur très grand écran). */
@@ -79,7 +80,7 @@ function convertEntries(it: Item, sheet: SheetGrid | null, run: (text: string, w
   return [];
 }
 
-export function Viewer({ it, view, setView, textSize, setTextSize, jsonPretty, setJsonPretty, apiRef, onCopy, onDownload, onDelete, onResize, onConvert, onOcr, ocrBusy }: Props) {
+export function Viewer({ it, view, setView, textSize, setTextSize, jsonPretty, setJsonPretty, apiRef, onCopy, onDownload, onDelete, onResize, onConvert, onOcr, ocrBusy, onEdit }: Props) {
   const [sheet, setSheet] = useState<SheetGrid | null>(null); // feuille affichée d'un classeur, pour « Convertir »
   const entries = convertEntries(it, sheet, onConvert);
   const text = it.text || "";
@@ -139,6 +140,10 @@ export function Viewer({ it, view, setView, textSize, setTextSize, jsonPretty, s
             </a>
           )}
           {imageView && <>
+            <button onClick={onEdit} title="Rogner, annoter, masquer (M)" aria-label="Modifier"
+              className="btn btn-ghost h-9 pointer-coarse:h-11 px-2.5 text-[13px]">
+              <PencilLine className="w-[18px] h-[18px]" /><span className="max-lg:hidden">Modifier</span>
+            </button>
             <button onClick={onOcr} disabled={ocrBusy} title="Extraire le texte de l'image (E)" aria-label="Extraire le texte"
               className="btn btn-ghost h-9 pointer-coarse:h-11 px-2.5 text-[13px]">
               <ScanText className="w-[18px] h-[18px]" /><span className="max-lg:hidden">Extraire le texte</span>

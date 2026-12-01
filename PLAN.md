@@ -24,13 +24,13 @@ Statuts : [ ] à faire · [~] en cours · [x] fait (date)
 - [x] Les fichiers de lecture sont copiés dans `public/ocr` au build (non versionnés).
 **Tests prévus** : bout en bout Playwright sur une image de texte générée.
 
-## L3 · Modifier une capture [ ]
+## L3 · Modifier une capture [x] (2026-12-01)
 **Objectif** : éditeur plein écran : rogner, flèche, rectangle, surligner, masquer, texte ; annuler / rétablir ; « Terminer » ajoute l'image et la recopie.
 **Critères d'acceptation**
-- [ ] Les six outils marchent à la souris et au doigt ; raccourcis C F R S M T ; Ctrl + Z / Ctrl + Y.
-- [ ] Le résultat garde la pleine résolution de la zone rognée.
-- [ ] Masquer pixelise à gros blocs, illisible.
-- [ ] Quitter avec des changements demande confirmation.
+- [x] Les six outils marchent à la souris et au doigt ; raccourcis C F R S M T ; Ctrl + Z / Ctrl + Y.
+- [x] Le résultat garde la pleine résolution de la zone rognée.
+- [x] Masquer pixelise à gros blocs, illisible.
+- [x] Quitter avec des changements demande confirmation.
 **Tests prévus** : capture de l'éditeur avec chaque outil ; export vérifié (dimensions de la zone rognée).
 
 ## L4 · Taille et format [ ]
