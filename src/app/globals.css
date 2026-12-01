@@ -32,7 +32,7 @@
   --surface: #1C1612; --surface-soft: rgba(255, 255, 255, .04); --surface-hover: rgba(255, 255, 255, .07);
   --sh-card: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 30px rgba(0, 0, 0, .35);
   --sh-pop: 0 2px 6px rgba(0, 0, 0, .35), 0 18px 48px rgba(0, 0, 0, .55);
-  --primary: #C46A2E; --primary-hover: #D07838; --primary-soft: rgba(196, 106, 46, .18);
+  --primary: #B65F27; --primary-hover: #A9561F; --primary-soft: rgba(196, 106, 46, .18); /* texte blanc : 4,5:1 et 5,2:1 */
   --text-accent: #F0BC8E; --focus: #E0904F;
   --ok-bg: rgba(24, 196, 128, .16); --ok-fg: #5FE8B0;
   --warn-bg: rgba(255, 170, 0, .16); --warn-fg: #FFD36E;

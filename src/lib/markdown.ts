@@ -11,8 +11,8 @@ const asset = (p: string) => new URL(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}
 export const isPdf = (mime = "", name = "") => mime === "application/pdf" || /\.pdf$/i.test(name);
 export const isDocx = (mime = "", name = "") => /wordprocessingml/.test(mime) || /\.docx$/i.test(name);
 
-/** Message clair quand un fichier ne peut pas être converti. */
-export class MarkdownError extends Error {}
+import { MarkdownError } from "./markdownError";
+export { MarkdownError };
 
 export async function pdfFileToMarkdown(blob: Blob): Promise<string> {
   const pdfjs = await import("pdfjs-dist");

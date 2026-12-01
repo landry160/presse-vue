@@ -8,7 +8,7 @@ import { KIND, extFor, fileTypeLabel, fmtBytes, fmtNum, isMac, titleOf, uid } fr
 import { dbAll, dbClear, dbDel, dbPut, openDb } from "@/lib/db";
 import { fromDataTransfer, ingest, readClipboardApi, type Clip } from "@/lib/ingest";
 import { copyItem, downloadBlob, downloadItem } from "@/lib/actions";
-import { MarkdownError } from "@/lib/markdown";
+import { MarkdownError } from "@/lib/markdownError";
 import { tokenEstimate } from "@/lib/pdfMarkdown";
 import { makeThumb } from "@/lib/media";
 import { matches, ordered } from "@/lib/search";

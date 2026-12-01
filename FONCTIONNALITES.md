@@ -21,10 +21,11 @@ Chaque point doit exister dans la version Next.js.
 - [ ] Ré-ajustement au redimensionnement de la fenêtre (si en mode ajusté)
 - [ ] Raccourcis : + − 0 1 F R
 
-## Redimensionner (vraie taille en pixels)
+## Taille et format (vraie taille en pixels)
 - [ ] Curseur 1–400 %, préréglages 25/50/75/150/200 %, « Taille affichée »
 - [ ] Largeur/hauteur avec verrou de proportions
-- [ ] Recopier (PNG), Enregistrer (format d'origine si JPEG), Ajouter à l'historique
+- [ ] Format PNG / JPEG / WebP, poids maximal (200 Ko à 2 Mo), poids et dimensions du résultat affichés
+- [ ] Recopier (PNG seulement), Enregistrer, Ajouter à l'historique
 
 ## Contenu riche (HTML)
 - [ ] Onglets Aperçu / Image (si jointe) / Texte / Code
@@ -62,3 +63,16 @@ Chaque point doit exister dans la version Next.js.
 - [ ] Bouton Coller de l'en-tête masqué sur l'état vide
 - [ ] Fond uni (plus d'animation de fond) ; `prefers-reduced-motion` respecté
 - [ ] Échap ferme la modale ouverte
+
+## Transformer (lots L1 à L6, décembre 2026)
+- [ ] Menu Convertir : tableau / feuille → CSV ou Markdown ; texte → lignes jointes, espaces nettoyés, casse
+- [ ] Classeurs .xlsx / .xls / .ods / .csv : formats fr-CA, colonnes vides et cachées retirées, CSV en UTF-8 gardé tel quel (virgule décimale respectée)
+- [ ] Extraire le texte d'une image (touche E), progression annulable, rien vers un CDN
+- [ ] Éditeur (touche M) : rogner, flèche, rectangle, surligner, masquer, texte ; Ctrl + Z / Ctrl + Y ; « Terminer » recopie et ajoute
+- [ ] Markdown pour l'IA : PDF, Word, classeur entier, contenu collé ; copier ou enregistrer en .md ; jetons estimés
+- [ ] Chaque transformation crée un élément sélectionné et recopié
+
+## Retrouver
+- [ ] Épingles (touche P) : rubrique « Épinglés », jamais effacées par la limite ni par « Vider »
+- [ ] Recherche (touche /) sans accents, état « aucun résultat »
+- [ ] Manifeste, icônes, travailleur de service : rechargement hors ligne ; bouton Installer

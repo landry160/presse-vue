@@ -93,7 +93,10 @@ export function FileView({ it, textSize, onSheet }: { it: Item; textSize: number
     </div>
   );
   if (m === "application/pdf") return <iframe src={url} className="absolute inset-0 w-full h-full" title="Aperçu PDF" />;
-  if (isSpreadsheet(m, name) && (it.size || 0) <= 20e6) return <SheetView blob={blob} onSheet={onSheet} />;
+  if (isSpreadsheet(m, name) && (it.size || 0) <= 20e6) {
+    const text = /\.(csv|tsv)$/i.test(name) || /^text\//.test(m);
+    return <SheetView blob={blob} text={text} onSheet={onSheet} />;
+  }
   if (isTextFile(m, name) && (it.size || 0) <= 5e6) return <FileText it={it} size={textSize} />;
   return <NoPreview it={it} />;
 }

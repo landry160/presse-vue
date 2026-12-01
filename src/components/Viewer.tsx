@@ -140,7 +140,9 @@ export function Viewer({ it, view, setView, textSize, setTextSize, jsonPretty, s
           </div>
         </div>
 
-        <div className="flex items-center gap-1 flex-wrap max-sm:w-full">
+        <div className="flex items-center gap-x-1 gap-y-1.5 flex-wrap max-sm:w-full">
+          {/* Deux groupes : les outils du type d'élément, puis les actions. Sur téléphone, le retour à la ligne se fait entre les deux. */}
+          {(hasTools || entries.length > 0 || it.kind === "html") && <div className="flex items-center gap-1 flex-wrap">
           {it.kind === "html" && (
             <div className="flex p-0.5 rounded-md bg-soft border border-border mr-1" role="tablist" aria-label="Vue du contenu">
               {VIEWS.filter((v) => v.id !== "image" || it.image).map(({ id, label, I }) => (
@@ -174,7 +176,9 @@ export function Viewer({ it, view, setView, textSize, setTextSize, jsonPretty, s
             <Tool I={Maximize2} label="Plein écran" kbd="F" onClick={() => apiRef.current?.toggleFs()} />
           </>}
           {entries.length > 0 && <Menu label="Convertir" I={WandSparkles} entries={entries} />}
-          {(hasTools || entries.length > 0) && <span className="w-px h-5 bg-border mx-1.5" aria-hidden="true" />}
+          </div>}
+          {(hasTools || entries.length > 0) && <span className="w-px h-5 bg-border mx-1.5 max-sm:hidden" aria-hidden="true" />}
+          <div className="flex items-center gap-1 max-sm:w-full">
           <button onClick={onPin} aria-pressed={!!it.pinned} aria-label={it.pinned ? "Retirer des épinglés" : "Épingler"} title={it.pinned ? "Retirer des épinglés (P)" : "Épingler en haut de l'historique (P)"}
             className={`btn btn-ghost btn-icon h-9 w-9 pointer-coarse:h-11 pointer-coarse:w-11 ${it.pinned ? "is-on" : ""}`}>
             <Pin className="w-[18px] h-[18px]" />
@@ -190,6 +194,7 @@ export function Viewer({ it, view, setView, textSize, setTextSize, jsonPretty, s
           <button onClick={onDelete} className="btn btn-ghost btn-icon h-9 w-9 pointer-coarse:h-11 pointer-coarse:w-11 text-muted-foreground hover:text-danger max-sm:ml-auto" aria-label="Supprimer" title="Supprimer de l'historique">
             <Trash2 className="w-[18px] h-[18px]" />
           </button>
+          </div>
         </div>
       </div>
       <div className="flex-1 min-h-0 relative">{content}</div>

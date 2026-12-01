@@ -6,18 +6,33 @@ import { excelCellText, type RawCell } from "@/lib/excelFormat";
 
 const MAX_ROWS = 2000; // au-delà, le tableau devient lourd : on montre le début
 const MAX_COLS = 200;
+/** Nombre écrit dans un CSV (« 1234,5 », « 1 234.50 », « -12 ») : seulement pour l'aligner à droite, sans le transformer. */
+const NUM_TEXT = /^[-+]?\d{1,3}([\s\u00a0\u202f.,]?\d{3})*([.,]\d+)?\s?[%$€]?$/;
 
 type Cell = { text: string; num: boolean };
 type Sheet = { name: string; rows: { n: number; cells: Cell[] }[]; cols: { c: number; letter: string; gap: boolean }[]; total: number };
 export type SheetGrid = { name: string; rows: string[][]; all: { name: string; rows: string[][] }[] };
 
 /** Lit le classeur et prépare chaque feuille : texte formaté, colonnes vides et cachées retirées. */
-async function readWorkbook(blob: Blob): Promise<Sheet[]> {
+async function readWorkbook(blob: Blob, text: boolean): Promise<Sheet[]> {
   const XLSX = await import("xlsx");
-  const wb = XLSX.read(await blob.arrayBuffer(), { type: "array", cellNF: true, cellDates: false, cellStyles: true });
+  const opts = { cellNF: true, cellDates: false, cellStyles: true };
+  let wb;
+  if (text) {
+    // CSV / TSV : décodé ici en UTF-8 (repli Windows-1252), sinon SheetJS abîme les accents (« Ã‰picerie »)
+    const buf = await blob.arrayBuffer();
+    let str: string;
+    try { str = new TextDecoder("utf-8", { fatal: true }).decode(buf); }
+    catch { str = new TextDecoder("windows-1252").decode(buf); }
+    // raw : valeurs gardées telles quelles ; sinon « 1234,5 » (virgule décimale) deviendrait 12345
+    wb = XLSX.read(str.replace(/^\ufeff/, ""), { ...opts, type: "string", raw: true });
+  } else {
+    wb = XLSX.read(await blob.arrayBuffer(), { ...opts, type: "array" });
+  }
   const date1904 = !!wb.Workbook?.WBProps?.date1904;
-  return wb.SheetNames.map((name) => {
-    const ws = wb.Sheets[name];
+  return wb.SheetNames.map((sheetName) => {
+    const name = text ? "Tableau" : sheetName;
+    const ws = wb.Sheets[sheetName];
     if (!ws?.["!ref"]) return { name, rows: [], cols: [], total: 0 };
     const range = XLSX.utils.decode_range(ws["!ref"]);
     const hiddenCol = (c: number) => !!ws["!cols"]?.[c]?.hidden;
@@ -33,7 +48,8 @@ async function readWorkbook(blob: Blob): Promise<Sheet[]> {
       const cells: Cell[] = [];
       for (let c = range.s.c; c <= lastCol; c++) {
         const cell = ws[XLSX.utils.encode_cell({ r, c })] as RawCell | undefined;
-        cells.push({ text: excelCellText(cell, date1904), num: cell?.t === "n" });
+        const t = excelCellText(cell, date1904);
+        cells.push({ text: t, num: cell?.t === "n" || (text && NUM_TEXT.test(t.trim())) });
       }
       raw.push({ n: r + 1, cells });
     }
@@ -51,16 +67,16 @@ async function readWorkbook(blob: Blob): Promise<Sheet[]> {
 }
 
 /** Aperçu d'un classeur (.xlsx, .xls, .ods, .csv) : un onglet par feuille, lu dans le navigateur. */
-export function SheetView({ blob, onSheet }: { blob: Blob; onSheet?: (g: SheetGrid | null) => void }) {
+export function SheetView({ blob, text = false, onSheet }: { blob: Blob; text?: boolean; onSheet?: (g: SheetGrid | null) => void }) {
   const [sheets, setSheets] = useState<Sheet[] | null>(null);
   const [error, setError] = useState(false);
   const [idx, setIdx] = useState(0);
 
   useEffect(() => {
     let on = true;
-    readWorkbook(blob).then((s) => on && setSheets(s)).catch(() => on && setError(true));
+    readWorkbook(blob, text).then((s) => on && setSheets(s)).catch(() => on && setError(true));
     return () => { on = false; };
-  }, [blob]);
+  }, [blob, text]);
 
   const cur = sheets?.[idx];
   const grid = useMemo<SheetGrid | null>(() => {
