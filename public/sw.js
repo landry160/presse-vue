@@ -1,23 +1,28 @@
-// Travailleur de service de Presse-Vue : l'app s'ouvre hors ligne après une première visite.
+// Travailleur de service de Presse-Vue : l'app s'ouvre et fonctionne hors ligne après une première visite.
+// Au build, scripts/sw-manifeste.mjs remplace CACHE, MOTEURS et PRECACHE (voir « postbuild »).
+// - Fichiers du site : tous mis en cache à l'installation (y compris ce qui se charge à la demande).
+// - Moteurs (/ocr/<version>, /pdf/<version>) : gardés à part, en cache au premier usage.
 // - Pages : réseau d'abord, copie en cache en secours.
-// - Fichiers du build (/_next/static, noms uniques) et moteur de lecture du texte (/ocr) : cache d'abord.
-// - Le reste du site : cache tout de suite, mise à jour en arrière-plan.
-const CACHE = "presse-vue-v1";
+const CACHE = "presse-vue-dev";
+const MOTEURS = "presse-vue-moteurs-dev";
+const PRECACHE = [];
 const SCOPE = self.registration.scope;
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.add(new Request(SCOPE, { cache: "reload" }))).catch(() => {}));
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(
+    [SCOPE, ...PRECACHE.map((p) => new URL(p, SCOPE).href)].map((u) => c.add(new Request(u, { cache: "reload" })).catch(() => {})),
+  )));
   self.skipWaiting();
 });
 
+// Les caches des versions précédentes sont supprimés : le stockage ne grossit pas à chaque publication
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== CACHE && k !== MOTEURS) await caches.delete(k);
     await self.clients.claim();
   })());
 });
 
-// La page envoie la liste de ce qu'elle a déjà chargé : tout est en cache dès la première visite
 self.addEventListener("message", (e) => {
   if (e.data?.type !== "precache" || !Array.isArray(e.data.urls)) return;
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(e.data.urls.map((u) => c.add(u).catch(() => {})))));
@@ -38,11 +43,12 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
+  const moteur = /\/(ocr|pdf)\/\d/.test(url.pathname);
   e.respondWith((async () => {
-    const cache = await caches.open(CACHE);
+    const cache = await caches.open(moteur ? MOTEURS : CACHE);
     const hit = await cache.match(req);
-    const immutable = url.pathname.includes("/_next/static/") || url.pathname.includes("/ocr/");
-    if (hit && immutable) return hit;
+    // Noms uniques (fichiers du build, moteurs versionnés) : le cache suffit
+    if (hit && (moteur || url.pathname.includes("/_next/static/"))) return hit;
     const net = fetch(req).then((res) => {
       if (res.ok && res.type === "basic") cache.put(req, res.clone());
       return res;

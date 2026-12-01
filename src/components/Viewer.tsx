@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AArrowDown, AArrowUp, Braces, CaseLower, CaseSensitive, CaseUpper, Code, Copy, Download, Eraser, ExternalLink, Eye, FileDown, FileSpreadsheet, FileText as FileTextIcon, Image as ImageIcon, Maximize2, PencilLine, Pin, RemoveFormatting, Scaling, ScanText, Table, Trash2, Type, WandSparkles, WrapText, type LucideIcon } from "lucide-react";
 import type { HtmlView, Item } from "@/lib/types";
 import { KIND, fmtAgo, kindLabelFor, isColor, isSpreadsheet, isUrl, jsonOf, metaOf, prettyJson, titleOf } from "@/lib/format";
@@ -104,7 +104,8 @@ function convertEntries(it: Item, sheet: SheetGrid | null, run: Run, save: Save)
 
 export function Viewer({ it, view, setView, textSize, setTextSize, jsonPretty, setJsonPretty, apiRef, onCopy, onDownload, onDelete, onResize, onConvert, onSaveText, onOcr, ocrBusy, onEdit, onPin }: Props) {
   const [sheet, setSheet] = useState<SheetGrid | null>(null); // feuille affichée d'un classeur, pour « Convertir »
-  const entries = convertEntries(it, sheet, onConvert, onSaveText);
+  // Calculé une fois par élément : l'analyse du HTML collé ne se refait pas à chaque rendu
+  const entries = useMemo(() => convertEntries(it, sheet, onConvert, onSaveText), [it, sheet, onConvert, onSaveText]);
   const text = it.text || "";
   const json = it.kind === "text" && jsonOf(text) != null;
   const url = it.kind === "text" && isUrl(text) ? text.trim() : null;

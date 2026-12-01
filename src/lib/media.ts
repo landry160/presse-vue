@@ -45,14 +45,16 @@ export async function resizeBlob(blob: Blob, w: number, h: number, type: string,
     bmp.close();
   } catch { /* repli ci-dessous */ }
   if (!done) {
-    let cur: CanvasImageSource = await createImageBitmap(blob);
-    let cw = (cur as ImageBitmap).width, ch = (cur as ImageBitmap).height;
+    const first = await createImageBitmap(blob);
+    let cur: CanvasImageSource = first;
+    let cw = first.width, ch = first.height;
     while (cw / 2 >= w && ch / 2 >= h) {
       const t = document.createElement("canvas"); cw = Math.round(cw / 2); ch = Math.round(ch / 2);
       t.width = cw; t.height = ch;
       const tg = t.getContext("2d")!; tg.imageSmoothingQuality = "high"; tg.drawImage(cur, 0, 0, cw, ch); cur = t;
     }
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(cur, 0, 0, w, h);
+    first.close();
   }
   return canvasToBlob(c, type, quality);
 }

@@ -6,7 +6,7 @@ import { pdfToMarkdown, type PdfItem } from "./pdfMarkdown";
 import { htmlToMarkdown } from "./htmlMarkdown";
 import { toMarkdown, type Grid } from "./transform";
 
-const asset = (p: string) => new URL(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/${p}`, location.href).href;
+const asset = (p: string) => new URL(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/pdf/${process.env.NEXT_PUBLIC_PDF_VER}/${p}`, location.href).href;
 
 export const isPdf = (mime = "", name = "") => mime === "application/pdf" || /\.pdf$/i.test(name);
 export const isDocx = (mime = "", name = "") => /wordprocessingml/.test(mime) || /\.docx$/i.test(name);
@@ -16,17 +16,18 @@ export { MarkdownError };
 
 export async function pdfFileToMarkdown(blob: Blob): Promise<string> {
   const pdfjs = await import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = asset("pdf/pdf.worker.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = asset("pdf.worker.min.mjs");
   const task = pdfjs.getDocument({
     data: new Uint8Array(await blob.arrayBuffer()),
-    cMapUrl: asset("pdf/cmaps/"), cMapPacked: true,
-    standardFontDataUrl: asset("pdf/standard_fonts/"),
+    cMapUrl: asset("cmaps/"), cMapPacked: true,
+    standardFontDataUrl: asset("standard_fonts/"),
     disableFontFace: true,
   });
   let doc;
   try {
     doc = await task.promise;
   } catch (e) {
+    await task.destroy().catch(() => {});
     if ((e as Error)?.name === "PasswordException") throw new MarkdownError("Ce PDF est protégé par un mot de passe.");
     throw new MarkdownError("Ce PDF n'a pas pu être lu. Il est peut-être abîmé.");
   }

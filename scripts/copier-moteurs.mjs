@@ -8,8 +8,17 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 const nm = (...p) => path.join(root, "node_modules", ...p);
-const out = (...p) => path.join(root, "public", "ocr", ...p);
-const pdf = (...p) => path.join(root, "public", "pdf", ...p);
+const version = (pkg) => JSON.parse(fs.readFileSync(nm(pkg, "package.json"), "utf8")).version;
+const OCR = version("tesseract.js"), PDF = version("pdfjs-dist");
+// Dossiers versionnés (/ocr/7.0.0/…) : une mise à jour ne réutilise jamais un vieux fichier en cache
+const out = (...p) => path.join(root, "public", "ocr", OCR, ...p);
+const pdf = (...p) => path.join(root, "public", "pdf", PDF, ...p);
+
+// Les anciennes versions (et l'ancienne disposition sans version) sont retirées
+for (const [dir, keep] of [["ocr", OCR], ["pdf", PDF]]) {
+  const d = path.join(root, "public", dir);
+  if (fs.existsSync(d)) for (const e of fs.readdirSync(d)) if (e !== keep) fs.rmSync(path.join(d, e), { recursive: true, force: true });
+}
 const cmaps = nm("pdfjs-dist", "cmaps"), fonts = nm("pdfjs-dist", "standard_fonts");
 
 const files = [
@@ -33,4 +42,4 @@ for (const [from, to] of files) {
   fs.copyFileSync(from, to);
   copied++;
 }
-console.log(`Moteurs (texte des images, PDF) : ${copied ? `${copied} fichier(s) copié(s)` : "déjà à jour"} dans public/ocr et public/pdf`);
+console.log(`Moteurs (tesseract ${OCR}, pdf.js ${PDF}) : ${copied ? `${copied} fichier(s) copié(s)` : "déjà à jour"} dans public/ocr et public/pdf`);

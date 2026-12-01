@@ -114,6 +114,9 @@ export function ImageEditor({ src, onClose, onDone, toast }: Props) {
   const live = useRef({ doc, tool });
   useLayoutEffect(() => { live.current = { doc, tool }; });
 
+  // À la fermeture, le focus revient là où il était (le bouton « Modifier »)
+  useEffect(() => { const prev = document.activeElement as HTMLElement | null; return () => prev?.focus?.(); }, []);
+
   /* ---------- Chargement ---------- */
   useEffect(() => {
     let on = true;

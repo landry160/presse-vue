@@ -10,7 +10,7 @@ export type OcrProgress = { stage: "prepare" | "read"; progress: number };
 let workerP: Promise<Worker> | null = null;
 let report: ((p: OcrProgress) => void) | null = null;
 
-const asset = (p: string) => new URL(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/ocr/${p}`, location.href).href;
+const asset = (p: string) => new URL(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/ocr/${process.env.NEXT_PUBLIC_OCR_VER}/${p}`, location.href).href;
 
 function getWorker(): Promise<Worker> {
   if (!workerP) {

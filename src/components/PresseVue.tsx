@@ -54,9 +54,9 @@ function OcrCard({ p, onCancel }: { p: OcrProgress; onCancel: () => void }) {
       <div className="flex items-center gap-2.5">
         <ScanText className="w-[18px] h-[18px] shrink-0 text-accent-foreground" />
         <p className="text-sm font-medium flex-1">{p.stage === "read" ? "Lecture du texte…" : "Préparation de la lecture…"}</p>
-        <span className="text-xs text-muted-foreground tabular">{pct} %</span>
+        <span className="text-xs text-muted-foreground tabular" aria-hidden="true">{pct} %</span>
       </div>
-      <div className="mt-2.5 h-1.5 rounded-full bg-soft overflow-hidden">
+      <div className="mt-2.5 h-1.5 rounded-full bg-soft overflow-hidden" aria-hidden="true">
         <div className="h-full rounded-full bg-primary transition-[width] duration-200" style={{ width: `${pct}%` }} />
       </div>
       <div className="mt-1.5 flex items-center justify-between gap-2">
@@ -79,6 +79,7 @@ function ViewerSkeleton() {
   );
 }
 import { ToastProvider, useToast } from "./Toasts";
+import { ErrorBoundary } from "./ErrorBoundary";
 
 const MAX_ITEMS = 60;
 type Dialog =
@@ -158,8 +159,9 @@ function App() {
     const next = [...list.slice().reverse(), ...itemsRef.current];
     // Au-delà de la limite, on retire les plus anciens, jamais un épinglé
     const removed: Item[] = [];
+    const fresh = new Set(list.map((i) => i.id)); // ce qu'on vient d'ajouter n'est jamais retiré
     while (next.length > MAX_ITEMS) {
-      const idx = next.findLastIndex((i) => !i.pinned);
+      const idx = next.findLastIndex((i) => !i.pinned && !fresh.has(i.id));
       if (idx < 0) break;
       removed.push(...next.splice(idx, 1));
     }
@@ -197,7 +199,7 @@ function App() {
 
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
-      if (document.querySelector("[data-editor]")) return; // l'éditeur est ouvert : on ne change pas d'image
+      if (document.querySelector('[aria-modal="true"]')) return; // fenêtre ou éditeur ouvert : on ne change pas d'élément
       const t = e.target as HTMLElement;
       if (t && /INPUT|TEXTAREA/.test(t.tagName)) return; // laisse coller dans les champs de saisie
       e.preventDefault();
@@ -212,10 +214,10 @@ function App() {
   useEffect(() => {
     let depth = 0;
     const hasFiles = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
-    const enter = (e: DragEvent) => { if (!hasFiles(e) || document.querySelector("[data-editor]")) return; e.preventDefault(); depth++; setDragOver(true); };
+    const enter = (e: DragEvent) => { if (!hasFiles(e) || document.querySelector('[aria-modal="true"]')) return; e.preventDefault(); depth++; setDragOver(true); };
     const over = (e: DragEvent) => { if (hasFiles(e)) e.preventDefault(); };
     const leave = (e: DragEvent) => { if (!hasFiles(e)) return; if (--depth <= 0) { depth = 0; setDragOver(false); } };
-    const drop = (e: DragEvent) => { if (!hasFiles(e)) return; if (document.querySelector("[data-editor]")) { e.preventDefault(); return; } e.preventDefault(); depth = 0; setDragOver(false); handleClip(fromDataTransfer(e.dataTransfer)); };
+    const drop = (e: DragEvent) => { if (!hasFiles(e)) return; if (document.querySelector('[aria-modal="true"]')) { e.preventDefault(); return; } e.preventDefault(); depth = 0; setDragOver(false); handleClip(fromDataTransfer(e.dataTransfer)); };
     window.addEventListener("dragenter", enter); window.addEventListener("dragover", over);
     window.addEventListener("dragleave", leave); window.addEventListener("drop", drop);
     return () => {
@@ -262,6 +264,8 @@ function App() {
     const next = { ...it, pinned: !it.pinned };
     setItems((list) => list.map((x) => (x.id === it.id ? next : x)));
     dbPut(next).catch(() => {});
+    // Demande au navigateur de ne pas effacer le stockage de lui-même (Safari le fait après 7 jours sans visite)
+    if (next.pinned) navigator.storage?.persist?.().catch(() => {});
     toast(next.pinned ? "Épinglé : il restera en haut de l'historique" : "Retiré des épinglés", "info");
   }, [toast]);
 
@@ -277,7 +281,9 @@ function App() {
   }, [active, view, jsonPretty, toast]);
 
   const onConvert = useCallback(async (input: string | Promise<string>, what: string, ext?: string) => {
-    const p = Promise.resolve(input);
+    if (typeof input === "string" && !input.trim()) return toast("Rien à convertir ici.", "info");
+    // Résultat vide : la promesse échoue, donc le presse-papiers n'est pas remplacé par du vide
+    const p = Promise.resolve(input).then((t) => { if (!t.trim()) throw new Error("vide"); return t; });
     if (typeof input !== "string") setWorking(what);
     // La copie part dans le clic, même si le texte arrive plus tard : le navigateur ne l'accepterait plus après
     let copyP: Promise<unknown>;
@@ -289,9 +295,11 @@ function App() {
     copyP.catch(() => {});
     let text: string;
     try { text = await p; }
-    catch (e) { return toast(e instanceof MarkdownError ? e.message : "La conversion a échoué.", "error"); }
+    catch (e) {
+      if ((e as Error).message === "vide") return toast("Rien à convertir ici.", "info");
+      return toast(e instanceof MarkdownError ? e.message : "La conversion a échoué.", "error");
+    }
     finally { setWorking(null); }
-    if (!text.trim()) return toast("Rien à convertir ici.", "info");
     const copied = await copyP.then(() => true, () => false);
     const it: Item = { id: uid(), createdAt: Date.now(), kind: "text", text, name: what, ext };
     await addItems([it], it.id);
@@ -402,7 +410,7 @@ function App() {
 
   return (
     <>
-      <div className="h-[100dvh] flex flex-col">
+      <div className="h-[100dvh] flex flex-col" inert={!!dialog}>
         <Header showPaste={!!active} mac={mac} onPaste={pasteViaApi} mode={mode} setMode={setMode} onInstall={canInstall ? install : undefined} />
         <div className="flex-1 min-h-0 flex">
           {(hist !== "ready" || items.length > 0) && <HistoryPanel items={shown} total={items.length} query={query} setQuery={setQuery} activeId={activeId} status={hist} tick={tick} onSelect={select} onClear={clearAll} onRetry={loadHistory} />}
@@ -410,9 +418,11 @@ function App() {
             <HistoryStrip items={ordered(items)} activeId={activeId} status={hist} onSelect={select} />
             <section className="flex-1 min-h-0 flex flex-col overflow-hidden" aria-label="Contenu collé">
               {active ? (
+                <ErrorBoundary key={active.id}>
                 <Viewer key={active.id} it={active} view={view} setView={setView} textSize={textSize} setTextSize={setTextSize}
-                  jsonPretty={jsonPretty} setJsonPretty={setJsonPretty} apiRef={apiRef}
-                  onCopy={onCopy} onDownload={onDownload} onDelete={() => removeItem(active)} onResize={openResize} onConvert={onConvert} onSaveText={onSaveText} onOcr={runOcr} ocrBusy={!!ocr} onEdit={openEdit} onPin={() => togglePin(active)} />
+                    jsonPretty={jsonPretty} setJsonPretty={setJsonPretty} apiRef={apiRef}
+                    onCopy={onCopy} onDownload={onDownload} onDelete={() => removeItem(active)} onResize={openResize} onConvert={onConvert} onSaveText={onSaveText} onOcr={runOcr} ocrBusy={!!ocr} onEdit={openEdit} onPin={() => togglePin(active)} />
+                </ErrorBoundary>
               ) : (
                 <EmptyState mac={mac} onPaste={pasteViaApi} onFiles={(files) => handleClip({ files, html: "", text: "" })} />
               )}
@@ -441,7 +451,9 @@ function App() {
           onCancel={() => setDialog(null)} onConfirm={() => { dialog.onConfirm(); setDialog(null); }} />
       )}
       {dialog?.type === "edit" && (
-        <ImageEditor src={dialog.src} onClose={() => setDialog(null)} onDone={onEdited} toast={toast} />
+        <ErrorBoundary onReset={() => setDialog(null)}>
+          <ImageEditor src={dialog.src} onClose={() => setDialog(null)} onDone={onEdited} toast={toast} />
+        </ErrorBoundary>
       )}
       {dialog?.type === "resize" && active && resizeSrc && (
         <ResizeDialog src={resizeSrc} ow={(active.kind === "image" ? active.w : active.iw) || 1} oh={(active.kind === "image" ? active.h : active.ih) || 1}

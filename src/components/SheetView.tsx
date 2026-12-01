@@ -10,7 +10,7 @@ const MAX_COLS = 200;
 const NUM_TEXT = /^[-+]?\d{1,3}([\s\u00a0\u202f.,]?\d{3})*([.,]\d+)?\s?[%$€]?$/;
 
 type Cell = { text: string; num: boolean };
-type Sheet = { name: string; rows: { n: number; cells: Cell[] }[]; cols: { c: number; letter: string; gap: boolean }[]; total: number };
+type Sheet = { name: string; rows: { n: number; cells: Cell[] }[]; cols: { c: number; letter: string; gap: boolean }[]; total: number; full: string[][] };
 export type SheetGrid = { name: string; rows: string[][]; all: { name: string; rows: string[][] }[] };
 
 /** Lit le classeur et prépare chaque feuille : texte formaté, colonnes vides et cachées retirées. */
@@ -33,7 +33,7 @@ async function readWorkbook(blob: Blob, text: boolean): Promise<Sheet[]> {
   return wb.SheetNames.map((sheetName) => {
     const name = text ? "Tableau" : sheetName;
     const ws = wb.Sheets[sheetName];
-    if (!ws?.["!ref"]) return { name, rows: [], cols: [], total: 0 };
+    if (!ws?.["!ref"]) return { name, rows: [], cols: [], total: 0, full: [] };
     const range = XLSX.utils.decode_range(ws["!ref"]);
     const hiddenCol = (c: number) => !!ws["!cols"]?.[c]?.hidden;
     const hiddenRow = (r: number) => !!ws["!rows"]?.[r]?.hidden;
@@ -62,7 +62,17 @@ async function readWorkbook(blob: Blob, text: boolean): Promise<Sheet[]> {
       if (!hiddenCol(range.s.c + i) && raw.some((row) => row.cells[i]?.text)) keep.push(i);
     }
     const cols = keep.map((i, k) => ({ c: i, letter: XLSX.utils.encode_col(range.s.c + i), gap: k > 0 && i !== keep[k - 1] + 1 }));
-    return { name, total, cols, rows: raw.map((row) => ({ n: row.n, cells: keep.map((i) => row.cells[i]) })) };
+
+    // Export (CSV, Markdown) : toute la feuille, sans limite ni ligne ou colonne cachée retirée ; seules les vides partent
+    const full: string[][] = [];
+    for (let r = range.s.r; r <= range.e.r; r++) {
+      const line: string[] = [];
+      for (let c = range.s.c; c <= range.e.c; c++) line.push(excelCellText(ws[XLSX.utils.encode_cell({ r, c })] as RawCell | undefined, date1904));
+      if (line.some((t) => t.trim())) full.push(line);
+    }
+    const used = full.length ? full[0].map((_, c) => full.some((l) => l[c]?.trim())) : [];
+    const fullRows = full.map((l) => l.filter((_, c) => used[c]));
+    return { name, total, cols, full: fullRows, rows: raw.map((row) => ({ n: row.n, cells: keep.map((i) => row.cells[i]) })) };
   });
 }
 
@@ -82,8 +92,7 @@ export function SheetView({ blob, text = false, onSheet }: { blob: Blob; text?: 
   const grid = useMemo<SheetGrid | null>(() => {
     if (!cur || !sheets) return null;
     // Lignes vides retirées : un tableau exporté plus compact
-    const rowsOf = (s: Sheet) => s.rows.map((r) => r.cells.map((c) => c.text)).filter((r) => r.some((t) => t.trim()));
-    return { name: cur.name, rows: rowsOf(cur), all: sheets.map((s) => ({ name: s.name, rows: rowsOf(s) })) };
+    return { name: cur.name, rows: cur.full, all: sheets.map((s) => ({ name: s.name, rows: s.full })) };
   }, [cur, sheets]);
   useEffect(() => { onSheet?.(grid); }, [grid, onSheet]);
   useEffect(() => () => onSheet?.(null), [onSheet]);

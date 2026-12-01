@@ -105,10 +105,10 @@ export function ResizeDialog({ src, ow, oh, viewPct, onClose, onAdd, toast }: Pr
     catch { toast("La copie est bloquée par le navigateur. Utilisez « Enregistrer » à la place.", "error"); }
   });
   const save = () => run("save", async (r) => {
-    const name = `presse-vue-${r.w}x${r.h}-${stamp()}.${extFor(fmt)}`;
+    const name = `presse-vue-${r.w}x${r.h}-${stamp()}.${extFor(r.blob.type)}`; // type réel : Safari ne sait pas créer du WebP
     downloadBlob(r.blob, name); toast(`Enregistrement de « ${name} » (${fmtBytes(r.blob.size)})`);
   });
-  const add = () => run("add", async (r) => { await onAdd(r.blob, r.w, r.h, fmt); });
+  const add = () => run("add", async (r) => { await onAdd(r.blob, r.w, r.h, r.blob.type); });
 
   const spinner = <><LoaderCircle className="w-4 h-4 spin" /><span>Un instant…</span></>;
   const seg = (on: boolean) => `h-8 pointer-coarse:h-10 flex-1 px-2 rounded-sm text-[13px] font-medium tabular transition-colors ${on ? "bg-card text-foreground shadow-card" : "text-muted-foreground hover:text-foreground"}`;
@@ -178,7 +178,9 @@ export function ResizeDialog({ src, ow, oh, viewPct, onClose, onAdd, toast }: Pr
       <div className="mt-2 flex p-0.5 rounded-md bg-soft border border-border" role="radiogroup" aria-label="Format">
         {FORMATS.map((f) => <button key={f.id} role="radio" aria-checked={fmt === f.id} onClick={() => setFmt(f.id)} className={seg(fmt === f.id)}>{f.label}</button>)}
       </div>
-      <p className="mt-1.5 text-xs text-muted-foreground">{FORMATS.find((f) => f.id === fmt)!.hint}</p>
+      <p className={`mt-1.5 text-xs ${fresh && res.blob.type !== fmt ? "text-warn" : "text-muted-foreground"}`}>
+        {fresh && res.blob.type !== fmt ? `Ce navigateur ne sait pas créer ce format : l'image sera en ${extFor(res.blob.type).toUpperCase()}.` : FORMATS.find((f) => f.id === fmt)!.hint}
+      </p>
 
       <p className="mt-4 text-[13px] font-medium text-foreground-2">Poids maximal</p>
       <div className="mt-2 flex p-0.5 rounded-md bg-soft border border-border" role="radiogroup" aria-label="Poids maximal">

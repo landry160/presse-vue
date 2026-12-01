@@ -14,6 +14,7 @@ export function Modal({ onClose, children, label, width = "sm:max-w-md" }: { onC
     <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-overlay anim-in"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={panel} role="dialog" aria-modal="true" aria-label={label}
+        onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}
         className={`w-full ${width} bg-card border border-border shadow-pop rounded-t-lg sm:rounded-lg p-5 sm:p-6 anim-sheet safe-b max-h-[92dvh] overflow-y-auto thin-scroll`}>
         {children}
       </div>

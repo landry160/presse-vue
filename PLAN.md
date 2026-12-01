@@ -58,5 +58,5 @@ Statuts : [ ] à faire · [~] en cours · [x] fait (date)
 - [x] Aucune requête hors du site (moteur PDF servi par le site).
 **Tests prévus** : Vitest sur la reconstruction PDF → Markdown (lignes, titres, listes) ; bout en bout sur un vrai PDF et un .docx générés.
 
-## L7 · Finitions et relecture [~]
-- [ ] Captures aux 4 tailles, clair et sombre ; console propre ; agent `relecteur` ; README et FONCTIONNALITES à jour.
+## L7 · Finitions et relecture [x] (2026-12-01)
+- [x] Captures aux 4 tailles, clair et sombre ; console propre ; agent `relecteur` ; README et FONCTIONNALITES à jour.
