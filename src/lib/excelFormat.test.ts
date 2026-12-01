@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { excelCellText, excelSerialToDate, formatExcelNumber, isDateCode } from "./excelFormat";
 
 // Intl met des espaces insécables (fines ou non) : on compare avec des espaces simples.
-const n = (s: string) => s.replace(/[  ]/g, " ");
+const n = (s: string) => s.replace(/[\u00a0 ]/g, " ");
 const fmt = (v: number, code?: string) => n(formatExcelNumber(v, code));
 
 describe("formatExcelNumber : comme Excel en français", () => {

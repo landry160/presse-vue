@@ -41,5 +41,6 @@ yarn-error.log*
 next-env.d.ts
 out/
 
-# fichiers de lecture du texte, copiés depuis node_modules au build
+# moteurs (texte des images, PDF), copiés depuis node_modules au build
 /public/ocr/
+/public/pdf/

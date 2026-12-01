@@ -58,7 +58,7 @@ export function downloadItem(it: Item, view: HtmlView, jsonPretty: boolean): str
     const t = jsonPretty ? prettyJson(it.text || "") : it.text || "";
     const isJson = jsonPretty || jsonOf(it.text) != null;
     blob = new Blob([t], { type: "text/plain;charset=utf-8" });
-    name = `presse-vue-${stamp()}.${isJson ? "json" : "txt"}`;
+    name = `presse-vue-${stamp()}.${it.ext || (isJson ? "json" : "txt")}`;
   }
   downloadBlob(blob, name);
   return name;

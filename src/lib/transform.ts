@@ -23,7 +23,7 @@ export function toCSV(rows: Grid, sep = ","): string {
   return trimGrid(rows).map((row) => row.map(esc).join(sep)).join("\r\n");
 }
 
-const NUMERIC = /^[-+(]?\s*[$€£]?\s*[\d\s  ]+([.,]\d+)?\s*(%|\$|€|£)?\)?$/;
+const NUMERIC = /^[-+(]?\s*[$€£]?\s*[\d\s\u00a0 ]+([.,]\d+)?\s*(%|\$|€|£)?\)?$/;
 
 /** Tableau Markdown : la première ligne sert d'en-tête ; colonnes de nombres alignées à droite. */
 export function toMarkdown(rows: Grid): string {
@@ -68,7 +68,7 @@ export function cleanSpaces(text: string): string {
   return text
     .replace(/\r\n?/g, "\n")
     .replace(/[​-‍﻿]/g, "")
-    .replace(/[\t   ]+/g, " ")
+    .replace(/[\t\u00a0  ]+/g, " ")
     .split("\n").map((l) => l.trim()).join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();

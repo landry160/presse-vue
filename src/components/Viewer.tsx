@@ -1,10 +1,13 @@
 "use client";
 import { useState } from "react";
-import { AArrowDown, AArrowUp, Braces, CaseLower, CaseSensitive, CaseUpper, Code, Copy, Download, Eraser, ExternalLink, Eye, FileSpreadsheet, Image as ImageIcon, Maximize2, PencilLine, Pin, RemoveFormatting, Scaling, ScanText, Table, Trash2, Type, WandSparkles, WrapText, type LucideIcon } from "lucide-react";
+import { AArrowDown, AArrowUp, Braces, CaseLower, CaseSensitive, CaseUpper, Code, Copy, Download, Eraser, ExternalLink, Eye, FileDown, FileSpreadsheet, FileText as FileTextIcon, Image as ImageIcon, Maximize2, PencilLine, Pin, RemoveFormatting, Scaling, ScanText, Table, Trash2, Type, WandSparkles, WrapText, type LucideIcon } from "lucide-react";
 import type { HtmlView, Item } from "@/lib/types";
 import { KIND, fmtAgo, kindLabelFor, isColor, isSpreadsheet, isUrl, jsonOf, metaOf, prettyJson, titleOf } from "@/lib/format";
 import { cleanSpaces, joinLines, sentenceCase, toCSV, toLower, toMarkdown, toUpper } from "@/lib/transform";
 import { htmlTableGrid } from "@/lib/htmlTable";
+import { htmlToMarkdown } from "@/lib/htmlMarkdown";
+import { docxToMarkdown, isDocx, isPdf, pdfFileToMarkdown, workbookToMarkdown } from "@/lib/markdown";
+import { stamp } from "@/lib/format";
 import { Menu, type MenuEntry } from "./Menu";
 import type { SheetGrid } from "./SheetView";
 import { urlFor } from "@/lib/objectUrls";
@@ -20,8 +23,10 @@ type Props = {
   jsonPretty: boolean; setJsonPretty: (b: boolean) => void;
   apiRef: React.RefObject<ViewerApi | null>;
   onCopy: () => void; onDownload: () => void; onDelete: () => void; onResize: () => void;
-  /** Crée un élément Texte avec le résultat, le sélectionne et le recopie. */
-  onConvert: (text: string, what: string) => void;
+  /** Crée un élément Texte avec le résultat (texte ou conversion en cours), le sélectionne et le recopie. */
+  onConvert: (text: string | Promise<string>, what: string, ext?: string) => void;
+  /** Enregistre le résultat dans un fichier (.md). */
+  onSaveText: (text: string | Promise<string>, filename: string, what: string) => void;
   onOcr: () => void; ocrBusy: boolean;
   onEdit: () => void;
   onPin: () => void;
@@ -44,9 +49,22 @@ const VIEWS: { id: HtmlView; label: string; I: LucideIcon }[] = [
   { id: "source", label: "Code", I: Code },
 ];
 
+type Run = (text: string | Promise<string>, what: string, ext?: string) => void;
+type Save = (text: string | Promise<string>, filename: string, what: string) => void;
+
+/** Section « Pour l'IA » : copier ou enregistrer en Markdown, compact à lire pour une IA. */
+function aiEntries(title: string, job: () => string | Promise<string>, base: string, run: Run, save: Save): MenuEntry[] {
+  return [
+    { section: title },
+    { label: "Copier en Markdown", I: FileTextIcon, onSelect: () => run(job(), `« ${base} » en Markdown`, "md") },
+    { label: "Enregistrer en .md", I: FileDown, onSelect: () => save(job(), `${base.replace(/\.[a-z0-9]{1,5}$/i, "") || "presse-vue"}.md`, `« ${base} » en Markdown`) },
+  ];
+}
+
 /** Les conversions proposées selon le type d'élément. */
-function convertEntries(it: Item, sheet: SheetGrid | null, run: (text: string, what: string) => void): MenuEntry[] {
+function convertEntries(it: Item, sheet: SheetGrid | null, run: Run, save: Save): MenuEntry[] {
   const text = it.text || "";
+  const name = it.name || "";
   const textOps: MenuEntry[] = text.trim() ? [
     { section: "Texte" },
     { label: "Joindre les lignes", hint: "PDF", I: WrapText, onSelect: () => run(joinLines(text), "Lignes jointes") },
@@ -62,28 +80,31 @@ function convertEntries(it: Item, sheet: SheetGrid | null, run: (text: string, w
     return [
       ...(table ? [
         { section: "Tableau" },
-        { label: "En CSV", I: FileSpreadsheet, onSelect: () => run(toCSV(table), "Tableau en CSV") },
-        { label: "En Markdown", I: Table, onSelect: () => run(toMarkdown(table), "Tableau en Markdown") },
+        { label: "En CSV", I: FileSpreadsheet, onSelect: () => run(toCSV(table), "Tableau en CSV", "csv") },
+        { label: "En Markdown", I: Table, onSelect: () => run(toMarkdown(table), "Tableau en Markdown", "md") },
       ] : []),
+      ...aiEntries("Tout le contenu, pour l'IA", () => htmlToMarkdown(it.html || ""), `contenu-${stamp()}`, run, save),
       ...(text.trim() ? [{ section: "Mise en forme" }, { label: "Texte sans mise en forme", I: RemoveFormatting, onSelect: () => run(text, "Texte brut") }] : []),
       ...textOps.slice(1, 3),
     ];
   }
-  if (it.kind === "file" && isSpreadsheet(it.mime, it.name || "")) {
+  if (it.kind === "file" && isSpreadsheet(it.mime, name)) {
     if (!sheet) return [];
-    const withSheet = (fn: (g: SheetGrid) => [string, string]) => () => run(...fn(sheet));
     return [
       { section: "Feuille affichée" },
-      { label: "En CSV", I: FileSpreadsheet, onSelect: withSheet((g) => [toCSV(g.rows), `Feuille « ${g.name} » en CSV`]) },
-      { label: "En Markdown", I: Table, onSelect: withSheet((g) => [toMarkdown(g.rows), `Feuille « ${g.name} » en Markdown`]) },
+      { label: "En CSV", I: FileSpreadsheet, onSelect: () => run(toCSV(sheet.rows), `Feuille « ${sheet.name} » en CSV`, "csv") },
+      { label: "En Markdown", I: Table, onSelect: () => run(toMarkdown(sheet.rows), `Feuille « ${sheet.name} » en Markdown`, "md") },
+      ...aiEntries("Classeur entier, pour l'IA", () => workbookToMarkdown(name || "Classeur", sheet.all), name || "classeur", run, save),
     ];
   }
+  if (it.kind === "file" && it.blob && isPdf(it.mime, name)) return aiEntries("Pour l'IA", () => pdfFileToMarkdown(it.blob!), name || "document.pdf", run, save);
+  if (it.kind === "file" && it.blob && isDocx(it.mime, name)) return aiEntries("Pour l'IA", () => docxToMarkdown(it.blob!), name || "document.docx", run, save);
   return [];
 }
 
-export function Viewer({ it, view, setView, textSize, setTextSize, jsonPretty, setJsonPretty, apiRef, onCopy, onDownload, onDelete, onResize, onConvert, onOcr, ocrBusy, onEdit, onPin }: Props) {
+export function Viewer({ it, view, setView, textSize, setTextSize, jsonPretty, setJsonPretty, apiRef, onCopy, onDownload, onDelete, onResize, onConvert, onSaveText, onOcr, ocrBusy, onEdit, onPin }: Props) {
   const [sheet, setSheet] = useState<SheetGrid | null>(null); // feuille affichée d'un classeur, pour « Convertir »
-  const entries = convertEntries(it, sheet, onConvert);
+  const entries = convertEntries(it, sheet, onConvert, onSaveText);
   const text = it.text || "";
   const json = it.kind === "text" && jsonOf(text) != null;
   const url = it.kind === "text" && isUrl(text) ? text.trim() : null;

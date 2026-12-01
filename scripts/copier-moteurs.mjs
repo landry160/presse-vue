@@ -1,5 +1,7 @@
-// Copie dans public/ocr les fichiers de lecture du texte (tesseract.js), pour les servir depuis le site :
-// aucune requête vers un CDN, et l'app peut lire le texte hors ligne une fois ces fichiers en cache.
+// Copie dans public/ les moteurs lourds, pour les servir depuis le site : aucune requête vers un CDN,
+// et l'app marche hors ligne une fois ces fichiers en cache.
+// - public/ocr : lecture du texte des images (tesseract.js)
+// - public/pdf : lecture des PDF (pdf.js : travailleur, tables de caractères, polices standard)
 // Lancé automatiquement avant « npm run dev » et « npm run build ».
 import fs from "node:fs";
 import path from "node:path";
@@ -7,6 +9,8 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "..");
 const nm = (...p) => path.join(root, "node_modules", ...p);
 const out = (...p) => path.join(root, "public", "ocr", ...p);
+const pdf = (...p) => path.join(root, "public", "pdf", ...p);
+const cmaps = nm("pdfjs-dist", "cmaps"), fonts = nm("pdfjs-dist", "standard_fonts");
 
 const files = [
   [nm("tesseract.js", "dist", "worker.min.js"), out("worker.min.js")],
@@ -15,15 +19,18 @@ const files = [
     .map((f) => [nm("tesseract.js-core", f), out("core", f)]),
   // Données compactes de qualité (« best_int ») : français et anglais
   ...["fra", "eng"].map((l) => [nm("@tesseract.js-data", l, "4.0.0_best_int", `${l}.traineddata.gz`), out("lang", `${l}.traineddata.gz`)]),
+  [nm("pdfjs-dist", "build", "pdf.worker.min.mjs"), pdf("pdf.worker.min.mjs")],
+  ...fs.readdirSync(cmaps).map((f) => [path.join(cmaps, f), pdf("cmaps", f)]),
+  ...fs.readdirSync(fonts).map((f) => [path.join(fonts, f), pdf("standard_fonts", f)]),
 ];
 
 let copied = 0;
 for (const [from, to] of files) {
-  if (!fs.existsSync(from)) { console.error(`Fichier de lecture du texte introuvable : ${from}`); process.exit(1); }
+  if (!fs.existsSync(from)) { console.error(`Fichier de moteur introuvable : ${from}`); process.exit(1); }
   const same = fs.existsSync(to) && fs.statSync(to).size === fs.statSync(from).size;
   if (same) continue;
   fs.mkdirSync(path.dirname(to), { recursive: true });
   fs.copyFileSync(from, to);
   copied++;
 }
-console.log(`Lecture du texte : ${copied ? `${copied} fichier(s) copié(s)` : "fichiers déjà à jour"} dans public/ocr`);
+console.log(`Moteurs (texte des images, PDF) : ${copied ? `${copied} fichier(s) copié(s)` : "déjà à jour"} dans public/ocr et public/pdf`);

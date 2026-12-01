@@ -8,18 +8,21 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "predev": "node scripts/copier-ocr.mjs",
-    "prebuild": "node scripts/copier-ocr.mjs"
+    "predev": "node scripts/copier-moteurs.mjs",
+    "prebuild": "node scripts/copier-moteurs.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/fra": "1.0.0",
     "lucide-react": "^1.74.0",
+    "mammoth": "1.13.0",
     "next": "16.4.6",
+    "pdfjs-dist": "6.5.438",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "tesseract.js": "7.0.0",
+    "turndown": "7.2.5",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
@@ -27,6 +30,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/turndown": "5.0.6",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",

@@ -48,14 +48,14 @@ Statuts : [ ] à faire · [~] en cours · [x] fait (date)
 - [x] Manifeste, icônes 192 / 512, travailleur de service : l'app se recharge hors ligne après une visite ; bouton « Installer » quand le navigateur le propose.
 **Tests prévus** : Playwright hors ligne (contexte offline) après une première visite.
 
-## L6 · Markdown pour l'IA [ ]
+## L6 · Markdown pour l'IA [x] (2026-12-01)
 **Objectif** : un PDF, un Word, un classeur ou un contenu collé se copie ou s'enregistre en Markdown léger (comme MarkItDown), pour qu'une IA le lise avec peu de jetons.
 **Critères d'acceptation**
-- [ ] PDF : texte extrait sur l'appareil, titres reconnus par la taille de police, paragraphes et listes reconstitués.
-- [ ] Word (.docx) : titres, gras, listes et tableaux conservés en Markdown.
-- [ ] Classeur : toutes les feuilles, une section par feuille ; contenu Word ou web collé : tableau et mise en forme en Markdown.
-- [ ] « Copier en Markdown » et « Enregistrer en .md » ; la notification donne la longueur et une estimation des jetons.
-- [ ] Aucune requête hors du site (moteur PDF servi par le site).
+- [x] PDF : texte extrait sur l'appareil, titres reconnus par la taille de police, paragraphes et listes reconstitués.
+- [x] Word (.docx) : titres, gras, listes et tableaux conservés en Markdown.
+- [x] Classeur : toutes les feuilles, une section par feuille ; contenu Word ou web collé : tableau et mise en forme en Markdown.
+- [x] « Copier en Markdown » et « Enregistrer en .md » ; la notification donne la longueur et une estimation des jetons.
+- [x] Aucune requête hors du site (moteur PDF servi par le site).
 **Tests prévus** : Vitest sur la reconstruction PDF → Markdown (lignes, titres, listes) ; bout en bout sur un vrai PDF et un .docx générés.
 
 ## L7 · Finitions et relecture [ ]

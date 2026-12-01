@@ -49,7 +49,7 @@ describe("joinLines : texte copié d'un PDF", () => {
 
 describe("cleanSpaces", () => {
   it("normalise espaces insécables et tabulations, et réduit les lignes vides", () => {
-    expect(cleanSpaces("a  b\tc  \n\n\n\nd ")).toBe("a b c\n\nd");
+    expect(cleanSpaces("a\u00a0\u00a0b\tc  \n\n\n\nd ")).toBe("a b c\n\nd");
   });
 });
 

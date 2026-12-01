@@ -22,6 +22,8 @@ export type Item = {
   ih?: number;
   /** Épinglé : affiché en premier, jamais effacé par la limite de l'historique */
   pinned?: boolean;
+  /** Extension à l'enregistrement d'un texte converti (« md », « csv ») */
+  ext?: string;
   /** Miniature légère pour l'historique */
   thumb?: Blob | null;
 };

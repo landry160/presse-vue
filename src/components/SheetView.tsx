@@ -9,7 +9,7 @@ const MAX_COLS = 200;
 
 type Cell = { text: string; num: boolean };
 type Sheet = { name: string; rows: { n: number; cells: Cell[] }[]; cols: { c: number; letter: string; gap: boolean }[]; total: number };
-export type SheetGrid = { name: string; rows: string[][] };
+export type SheetGrid = { name: string; rows: string[][]; all: { name: string; rows: string[][] }[] };
 
 /** Lit le classeur et prépare chaque feuille : texte formaté, colonnes vides et cachées retirées. */
 async function readWorkbook(blob: Blob): Promise<Sheet[]> {
@@ -63,7 +63,12 @@ export function SheetView({ blob, onSheet }: { blob: Blob; onSheet?: (g: SheetGr
   }, [blob]);
 
   const cur = sheets?.[idx];
-  const grid = useMemo<SheetGrid | null>(() => (cur ? { name: cur.name, rows: cur.rows.map((r) => r.cells.map((c) => c.text)).filter((r) => r.some((t) => t.trim())) } : null), [cur]);
+  const grid = useMemo<SheetGrid | null>(() => {
+    if (!cur || !sheets) return null;
+    // Lignes vides retirées : un tableau exporté plus compact
+    const rowsOf = (s: Sheet) => s.rows.map((r) => r.cells.map((c) => c.text)).filter((r) => r.some((t) => t.trim()));
+    return { name: cur.name, rows: rowsOf(cur), all: sheets.map((s) => ({ name: s.name, rows: rowsOf(s) })) };
+  }, [cur, sheets]);
   useEffect(() => { onSheet?.(grid); }, [grid, onSheet]);
   useEffect(() => () => onSheet?.(null), [onSheet]);
 

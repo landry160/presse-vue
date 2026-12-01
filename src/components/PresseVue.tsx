@@ -1,13 +1,15 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ScanText, Upload } from "lucide-react";
+import { LoaderCircle, ScanText, Upload } from "lucide-react";
 import type { OcrProgress } from "@/lib/ocr";
 import type { HistStatus, HtmlView, Item } from "@/lib/types";
-import { KIND, extFor, fmtBytes, fmtNum, isMac, titleOf, uid } from "@/lib/format";
+import { KIND, extFor, fileTypeLabel, fmtBytes, fmtNum, isMac, titleOf, uid } from "@/lib/format";
 import { dbAll, dbClear, dbDel, dbPut, openDb } from "@/lib/db";
 import { fromDataTransfer, ingest, readClipboardApi, type Clip } from "@/lib/ingest";
-import { copyItem, downloadItem } from "@/lib/actions";
+import { copyItem, downloadBlob, downloadItem } from "@/lib/actions";
+import { MarkdownError } from "@/lib/markdown";
+import { tokenEstimate } from "@/lib/pdfMarkdown";
 import { makeThumb } from "@/lib/media";
 import { matches, ordered } from "@/lib/search";
 import { revoke } from "@/lib/objectUrls";
@@ -24,6 +26,22 @@ const Viewer = dynamic(() => import("./Viewer").then((m) => m.Viewer), { loading
 const ResizeDialog = dynamic(() => import("./ResizeDialog").then((m) => m.ResizeDialog));
 const ImageEditor = dynamic(() => import("./ImageEditor").then((m) => m.ImageEditor));
 const ConfirmDialog = dynamic(() => import("./Dialogs").then((m) => m.ConfirmDialog));
+
+/** Longueur et jetons estimés d'un résultat Markdown, pour la notification. */
+const sizeNote = (text: string, ext?: string) => (ext === "md" ? ` · ${fmtNum(text.length)} caractères, ≈ ${fmtNum(tokenEstimate(text))} jetons` : "");
+
+/** Conversion en cours (PDF, Word) : rangée dans la pile des notifications. */
+function WorkCard({ label }: { label: string }) {
+  const stack = typeof document !== "undefined" ? document.getElementById("toast-stack") : null;
+  if (!stack) return null;
+  return createPortal(
+    <div role="status" className="order-first pointer-events-auto rounded-md bg-card border border-border shadow-pop px-3.5 py-3 flex items-center gap-2.5 anim-in">
+      <LoaderCircle className="w-[18px] h-[18px] shrink-0 spin text-accent-foreground" />
+      <p className="text-sm flex-1">{label}…</p>
+    </div>,
+    stack,
+  );
+}
 
 /** Progression de la lecture du texte : en bas à droite (sous l'en-tête sur téléphone), annulable. */
 function OcrCard({ p, onCancel }: { p: OcrProgress; onCancel: () => void }) {
@@ -94,6 +112,7 @@ function App() {
   const [tick, setTick] = useState(0);
   const [ocr, setOcr] = useState<OcrProgress | null>(null);
   const [query, setQuery] = useState("");
+  const [working, setWorking] = useState<string | null>(null);
   const ocrAbort = useRef<AbortController | null>(null);
   const apiRef = useRef<ViewerApi | null>(null);
   const itemsRef = useRef(items);
@@ -165,7 +184,7 @@ function App() {
     await addItems(ordered, res.pick);
     const sel = res.items.find((c) => c.id === res.pick)!;
     const extra = res.items.length - 1;
-    toast(`${KIND[sel.kind].label} collé${sel.kind === "image" ? "e" : ""}${extra ? ` (+${extra} autre${extra > 1 ? "s" : ""})` : ""}`);
+    toast(`${sel.kind === "file" ? fileTypeLabel(sel.mime, sel.name || "") : KIND[sel.kind].label} collé${sel.kind === "image" ? "e" : ""}${extra ? ` (+${extra} autre${extra > 1 ? "s" : ""})` : ""}`);
   }, [addItems, select, toast]);
 
   const pasteViaApi = useCallback(async () => {
@@ -257,15 +276,39 @@ function App() {
     toast(`Enregistrement de « ${downloadItem(active, view, jsonPretty)} »`);
   }, [active, view, jsonPretty, toast]);
 
-  const onConvert = useCallback(async (text: string, what: string) => {
+  const onConvert = useCallback(async (input: string | Promise<string>, what: string, ext?: string) => {
+    const p = Promise.resolve(input);
+    if (typeof input !== "string") setWorking(what);
+    // La copie part dans le clic, même si le texte arrive plus tard : le navigateur ne l'accepterait plus après
+    let copyP: Promise<unknown>;
+    try {
+      copyP = typeof ClipboardItem !== "undefined"
+        ? navigator.clipboard.write([new ClipboardItem({ "text/plain": p.then((t) => new Blob([t], { type: "text/plain" })) })])
+        : p.then((t) => navigator.clipboard.writeText(t));
+    } catch (e) { copyP = Promise.reject(e); }
+    copyP.catch(() => {});
+    let text: string;
+    try { text = await p; }
+    catch (e) { return toast(e instanceof MarkdownError ? e.message : "La conversion a échoué.", "error"); }
+    finally { setWorking(null); }
     if (!text.trim()) return toast("Rien à convertir ici.", "info");
-    // Copier d'abord : le navigateur n'autorise la copie que juste après le clic
-    let copied = true;
-    try { await navigator.clipboard.writeText(text); } catch { copied = false; }
-    const it: Item = { id: uid(), createdAt: Date.now(), kind: "text", text, name: what };
+    const copied = await copyP.then(() => true, () => false);
+    const it: Item = { id: uid(), createdAt: Date.now(), kind: "text", text, name: what, ext };
     await addItems([it], it.id);
-    toast(copied ? `${what} : copié, prêt à coller` : `${what} : prêt, cliquez sur « Recopier »`, copied ? "success" : "info");
+    toast(`${what} : ${copied ? "copié" : "prêt, cliquez sur « Recopier »"}${sizeNote(text, ext)}`, copied ? "success" : "info");
   }, [addItems, toast]);
+
+  const onSaveText = useCallback(async (input: string | Promise<string>, filename: string, what: string) => {
+    if (typeof input !== "string") setWorking(what);
+    try {
+      const text = await input;
+      if (!text.trim()) return toast("Rien à enregistrer ici.", "info");
+      downloadBlob(new Blob([text], { type: "text/markdown;charset=utf-8" }), filename);
+      toast(`Enregistrement de « ${filename} »${sizeNote(text, "md")}`);
+    } catch (e) {
+      toast(e instanceof MarkdownError ? e.message : "La conversion a échoué.", "error");
+    } finally { setWorking(null); }
+  }, [toast]);
 
   /* Lecture du texte de l'image affichée : le résultat devient un élément Texte, recopié */
   const runOcr = useCallback(async () => {
@@ -369,7 +412,7 @@ function App() {
               {active ? (
                 <Viewer key={active.id} it={active} view={view} setView={setView} textSize={textSize} setTextSize={setTextSize}
                   jsonPretty={jsonPretty} setJsonPretty={setJsonPretty} apiRef={apiRef}
-                  onCopy={onCopy} onDownload={onDownload} onDelete={() => removeItem(active)} onResize={openResize} onConvert={onConvert} onOcr={runOcr} ocrBusy={!!ocr} onEdit={openEdit} onPin={() => togglePin(active)} />
+                  onCopy={onCopy} onDownload={onDownload} onDelete={() => removeItem(active)} onResize={openResize} onConvert={onConvert} onSaveText={onSaveText} onOcr={runOcr} ocrBusy={!!ocr} onEdit={openEdit} onPin={() => togglePin(active)} />
               ) : (
                 <EmptyState mac={mac} onPaste={pasteViaApi} onFiles={(files) => handleClip({ files, html: "", text: "" })} />
               )}
@@ -379,6 +422,7 @@ function App() {
       </div>
 
       {ocr && <OcrCard p={ocr} onCancel={() => ocrAbort.current?.abort()} />}
+      {working && <WorkCard label={working} />}
 
       {dragOver && (
         <div className="fixed inset-0 z-[70] p-3 bg-overlay pointer-events-none anim-in">
