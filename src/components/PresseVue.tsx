@@ -203,6 +203,16 @@ function App() {
     toast(`Enregistrement de « ${downloadItem(active, view, jsonPretty)} »`);
   }, [active, view, jsonPretty, toast]);
 
+  const onConvert = useCallback(async (text: string, what: string) => {
+    if (!text.trim()) return toast("Rien à convertir ici.", "info");
+    // Copier d'abord : le navigateur n'autorise la copie que juste après le clic
+    let copied = true;
+    try { await navigator.clipboard.writeText(text); } catch { copied = false; }
+    const it: Item = { id: uid(), createdAt: Date.now(), kind: "text", text, name: what };
+    await addItems([it], it.id);
+    toast(copied ? `${what} : copié, prêt à coller` : `${what} : ajouté à l'historique (copie bloquée par le navigateur)`, copied ? "success" : "info");
+  }, [addItems, toast]);
+
   const openResize = useCallback(() => {
     if (active && (active.kind === "image" || (active.kind === "html" && active.image))) setDialog({ type: "resize", viewPct: Math.round((apiRef.current?.scale() ?? 1) * 100) });
   }, [active]);
@@ -219,7 +229,7 @@ function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+      if (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.closest?.('[role="menu"]')) return;
       if (e.key === "Escape") {
         if (dialog) return setDialog(null);
         if (apiRef.current?.isFs()) { apiRef.current.toggleFs(); return; }
@@ -263,7 +273,7 @@ function App() {
               {active ? (
                 <Viewer key={active.id} it={active} view={view} setView={setView} textSize={textSize} setTextSize={setTextSize}
                   jsonPretty={jsonPretty} setJsonPretty={setJsonPretty} apiRef={apiRef}
-                  onCopy={onCopy} onDownload={onDownload} onDelete={() => removeItem(active)} onResize={openResize} />
+                  onCopy={onCopy} onDownload={onDownload} onDelete={() => removeItem(active)} onResize={openResize} onConvert={onConvert} />
               ) : (
                 <EmptyState mac={mac} onPaste={pasteViaApi} onFiles={(files) => handleClip({ files, html: "", text: "" })} />
               )}

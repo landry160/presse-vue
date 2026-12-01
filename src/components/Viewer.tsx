@@ -1,7 +1,12 @@
 "use client";
-import { AArrowDown, AArrowUp, Braces, Code, Copy, Download, ExternalLink, Eye, Image as ImageIcon, Maximize2, Scaling, Trash2, Type, type LucideIcon } from "lucide-react";
+import { useState } from "react";
+import { AArrowDown, AArrowUp, Braces, CaseLower, CaseSensitive, CaseUpper, Code, Copy, Download, Eraser, ExternalLink, Eye, FileSpreadsheet, Image as ImageIcon, Maximize2, RemoveFormatting, Scaling, Table, Trash2, Type, WandSparkles, WrapText, type LucideIcon } from "lucide-react";
 import type { HtmlView, Item } from "@/lib/types";
-import { KIND, fmtAgo, kindLabelFor, isColor, isUrl, jsonOf, metaOf, prettyJson, titleOf } from "@/lib/format";
+import { KIND, fmtAgo, kindLabelFor, isColor, isSpreadsheet, isUrl, jsonOf, metaOf, prettyJson, titleOf } from "@/lib/format";
+import { cleanSpaces, joinLines, sentenceCase, toCSV, toLower, toMarkdown, toUpper } from "@/lib/transform";
+import { htmlTableGrid } from "@/lib/htmlTable";
+import { Menu, type MenuEntry } from "./Menu";
+import type { SheetGrid } from "./SheetView";
 import { urlFor } from "@/lib/objectUrls";
 import type { ViewerApi } from "@/lib/viewerEngine";
 import { KindIcon } from "./History";
@@ -15,6 +20,8 @@ type Props = {
   jsonPretty: boolean; setJsonPretty: (b: boolean) => void;
   apiRef: React.RefObject<ViewerApi | null>;
   onCopy: () => void; onDownload: () => void; onDelete: () => void; onResize: () => void;
+  /** Crée un élément Texte avec le résultat, le sélectionne et le recopie. */
+  onConvert: (text: string, what: string) => void;
 };
 
 /** Outil contextuel : icône seule, libellé en infobulle (et visible sur très grand écran). */
@@ -34,7 +41,46 @@ const VIEWS: { id: HtmlView; label: string; I: LucideIcon }[] = [
   { id: "source", label: "Code", I: Code },
 ];
 
-export function Viewer({ it, view, setView, textSize, setTextSize, jsonPretty, setJsonPretty, apiRef, onCopy, onDownload, onDelete, onResize }: Props) {
+/** Les conversions proposées selon le type d'élément. */
+function convertEntries(it: Item, sheet: SheetGrid | null, run: (text: string, what: string) => void): MenuEntry[] {
+  const text = it.text || "";
+  const textOps: MenuEntry[] = text.trim() ? [
+    { section: "Texte" },
+    { label: "Joindre les lignes", hint: "PDF", I: WrapText, onSelect: () => run(joinLines(text), "Lignes jointes") },
+    { label: "Nettoyer les espaces", I: Eraser, onSelect: () => run(cleanSpaces(text), "Espaces nettoyés") },
+    { section: "Casse" },
+    { label: "MAJUSCULES", I: CaseUpper, onSelect: () => run(toUpper(text), "En majuscules") },
+    { label: "minuscules", I: CaseLower, onSelect: () => run(toLower(text), "En minuscules") },
+    { label: "Majuscule en début de phrase", I: CaseSensitive, onSelect: () => run(sentenceCase(text), "Phrases corrigées") },
+  ] : [];
+  if (it.kind === "text") return textOps;
+  if (it.kind === "html") {
+    const table = htmlTableGrid(it.html || "");
+    return [
+      ...(table ? [
+        { section: "Tableau" },
+        { label: "En CSV", I: FileSpreadsheet, onSelect: () => run(toCSV(table), "Tableau en CSV") },
+        { label: "En Markdown", I: Table, onSelect: () => run(toMarkdown(table), "Tableau en Markdown") },
+      ] : []),
+      ...(text.trim() ? [{ section: "Mise en forme" }, { label: "Texte sans mise en forme", I: RemoveFormatting, onSelect: () => run(text, "Texte brut") }] : []),
+      ...textOps.slice(1, 3),
+    ];
+  }
+  if (it.kind === "file" && isSpreadsheet(it.mime, it.name || "")) {
+    if (!sheet) return [];
+    const withSheet = (fn: (g: SheetGrid) => [string, string]) => () => run(...fn(sheet));
+    return [
+      { section: "Feuille affichée" },
+      { label: "En CSV", I: FileSpreadsheet, onSelect: withSheet((g) => [toCSV(g.rows), `Feuille « ${g.name} » en CSV`]) },
+      { label: "En Markdown", I: Table, onSelect: withSheet((g) => [toMarkdown(g.rows), `Feuille « ${g.name} » en Markdown`]) },
+    ];
+  }
+  return [];
+}
+
+export function Viewer({ it, view, setView, textSize, setTextSize, jsonPretty, setJsonPretty, apiRef, onCopy, onDownload, onDelete, onResize, onConvert }: Props) {
+  const [sheet, setSheet] = useState<SheetGrid | null>(null); // feuille affichée d'un classeur, pour « Convertir »
+  const entries = convertEntries(it, sheet, onConvert);
   const text = it.text || "";
   const json = it.kind === "text" && jsonOf(text) != null;
   const url = it.kind === "text" && isUrl(text) ? text.trim() : null;
@@ -54,7 +100,7 @@ export function Viewer({ it, view, setView, textSize, setTextSize, jsonPretty, s
   } else if (it.kind === "html") {
     content = <HtmlPreview html={it.html || ""} hasImage={!!it.image} />;
   } else {
-    content = <FileView it={it} textSize={textSize} />;
+    content = <FileView it={it} textSize={textSize} onSheet={setSheet} />;
   }
 
   return (
@@ -95,7 +141,8 @@ export function Viewer({ it, view, setView, textSize, setTextSize, jsonPretty, s
             <Tool I={Scaling} label="Redimensionner" kbd="R" onClick={onResize} />
             <Tool I={Maximize2} label="Plein écran" kbd="F" onClick={() => apiRef.current?.toggleFs()} />
           </>}
-          {hasTools && <span className="w-px h-5 bg-border mx-1.5" aria-hidden="true" />}
+          {entries.length > 0 && <Menu label="Convertir" I={WandSparkles} entries={entries} />}
+          {(hasTools || entries.length > 0) && <span className="w-px h-5 bg-border mx-1.5" aria-hidden="true" />}
           {it.kind !== "file" && (
             <button onClick={onCopy} className="btn btn-secondary h-9 pointer-coarse:h-11 px-3 text-[13px]" title="Recopier dans le presse-papiers">
               <Copy className="w-4 h-4" />Recopier

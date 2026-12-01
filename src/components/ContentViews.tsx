@@ -4,6 +4,7 @@ import { Info } from "lucide-react";
 import type { Item } from "@/lib/types";
 import { fileTypeLabel, fmtBytes, isSpreadsheet, isTextFile } from "@/lib/format";
 import dynamic from "next/dynamic";
+import type { SheetGrid } from "./SheetView";
 import { urlFor } from "@/lib/objectUrls";
 import { KindIcon } from "./History";
 
@@ -81,7 +82,7 @@ function NoPreview({ it }: { it: Item }) {
   );
 }
 
-export function FileView({ it, textSize }: { it: Item; textSize: number }) {
+export function FileView({ it, textSize, onSheet }: { it: Item; textSize: number; onSheet?: (g: SheetGrid | null) => void }) {
   const m = it.mime || "", name = it.name || "", blob = it.blob!, url = urlFor(blob);
   if (m.startsWith("video/")) return (
     <div className="absolute inset-0 p-4 flex items-center justify-center bg-[#0C0907]"><video src={url} controls className="max-w-full max-h-full rounded-md" /></div>
@@ -92,7 +93,7 @@ export function FileView({ it, textSize }: { it: Item; textSize: number }) {
     </div>
   );
   if (m === "application/pdf") return <iframe src={url} className="absolute inset-0 w-full h-full" title="Aperçu PDF" />;
-  if (isSpreadsheet(m, name) && (it.size || 0) <= 20e6) return <SheetView blob={blob} />;
+  if (isSpreadsheet(m, name) && (it.size || 0) <= 20e6) return <SheetView blob={blob} onSheet={onSheet} />;
   if (isTextFile(m, name) && (it.size || 0) <= 5e6) return <FileText it={it} size={textSize} />;
   return <NoPreview it={it} />;
 }

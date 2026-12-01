@@ -50,6 +50,7 @@ export const KIND: Record<Kind, { label: string }> = {
 export function titleOf(it: Item): string {
   if (it.kind === "image") return it.name || `Image ${fmtNum(it.w || 0)} × ${fmtNum(it.h || 0)}`;
   if (it.kind === "file") return it.name || "Fichier";
+  if (it.name) return it.name; // résultat d'une conversion ou d'une lecture de texte
   const t = (it.text || "").trim().replace(/\s+/g, " ");
   return t ? (t.length > 60 ? t.slice(0, 60) + "…" : t) : "Contenu HTML";
 }
@@ -83,12 +84,13 @@ export const prettyJson = (t: string) => { const j = jsonOf(t); return j == null
 const TEXT_MIME = /^(text\/|application\/(json|xml|javascript|x-javascript|ecmascript|x-yaml|yaml|x-sh|sql|toml|x-ndjson)$)|\+(json|xml)$/i;
 const TEXT_EXT = /\.(txt|md|csv|tsv|json|xml|ya?ml|log|ini|toml|js|mjs|ts|tsx|jsx|py|cs|cpp|c|h|java|html?|css|sql|sh|ps1|bat)$/i;
 export const isTextFile = (mime = "", name = "") => TEXT_MIME.test(mime) || TEXT_EXT.test(name);
-export const isSpreadsheet = (mime = "", name = "") =>
-  mime === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" || /\.xlsx$/i.test(name);
+const SHEET_MIME = /spreadsheetml|ms-excel|opendocument\.spreadsheet|^text\/(csv|tab-separated-values)$/i;
+export const isSpreadsheet = (mime = "", name = "") => SHEET_MIME.test(mime) || /\.(xlsx|xlsm|xlsb|xls|ods|csv|tsv)$/i.test(name);
 
 /** Nom lisible d'un type de fichier (« Classeur Excel » plutôt que « application/vnd.openxmlformats-… »). */
 const TYPE_NAMES: [RegExp, string][] = [
-  [/\.xlsx?$|spreadsheetml|ms-excel/i, "Classeur Excel"],
+  [/\.xls[xmb]?$|spreadsheetml|ms-excel/i, "Classeur Excel"],
+  [/\.ods$|opendocument\.spreadsheet/i, "Classeur OpenDocument"],
   [/\.docx?$|wordprocessingml|msword/i, "Document Word"],
   [/\.pptx?$|presentationml|ms-powerpoint/i, "Présentation PowerPoint"],
   [/\.pdf$|\/pdf$/i, "PDF"],
