@@ -33,11 +33,11 @@ Statuts : [ ] à faire · [~] en cours · [x] fait (date)
 - [x] Quitter avec des changements demande confirmation.
 **Tests prévus** : capture de l'éditeur avec chaque outil ; export vérifié (dimensions de la zone rognée).
 
-## L4 · Taille et format [ ]
+## L4 · Taille et format [x] (2026-12-01)
 **Objectif** : la fenêtre « Redimensionner » devient « Taille et format » : PNG, JPEG ou WebP, poids maximal (200 Ko, 500 Ko, 1 Mo, 2 Mo), poids obtenu affiché.
 **Critères d'acceptation**
-- [ ] Avec « 500 Ko max », le fichier obtenu fait 500 Ko ou moins (qualité, puis taille réduites si besoin).
-- [ ] Le poids et les dimensions du résultat sont affichés avant d'enregistrer.
+- [x] Avec « 500 Ko max », le fichier obtenu fait 500 Ko ou moins (qualité, puis taille réduites si besoin).
+- [x] Le poids et les dimensions du résultat sont affichés avant d'enregistrer.
 **Tests prévus** : Vitest sur la recherche de qualité (fonction pure avec encodeur simulé).
 
 ## L5 · Historique et app installable [ ]

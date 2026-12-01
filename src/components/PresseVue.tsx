@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { ScanText, Upload } from "lucide-react";
 import type { OcrProgress } from "@/lib/ocr";
 import type { HistStatus, HtmlView, Item } from "@/lib/types";
-import { KIND, isMac, titleOf, uid } from "@/lib/format";
+import { KIND, extFor, fmtBytes, fmtNum, isMac, titleOf, uid } from "@/lib/format";
 import { dbAll, dbClear, dbDel, dbPut, openDb } from "@/lib/db";
 import { fromDataTransfer, ingest, readClipboardApi, type Clip } from "@/lib/ingest";
 import { copyItem, downloadItem } from "@/lib/actions";
@@ -287,11 +287,11 @@ function App() {
   }, [active]);
 
   const onResizedAdd = useCallback(async (blob: Blob, w: number, h: number, type: string) => {
-    const it: Item = { id: uid(), createdAt: Date.now(), kind: "image", blob, mime: type, size: blob.size, w, h, name: `Image ${w} × ${h} (redimensionnée)` };
+    const it: Item = { id: uid(), createdAt: Date.now(), kind: "image", blob, mime: type, size: blob.size, w, h, name: `Image ${fmtNum(w)} × ${fmtNum(h)} (${extFor(type).toUpperCase()}, ${fmtBytes(blob.size)})` };
     it.thumb = await makeThumb(blob, w, h);
     setDialog(null);
     await addItems([it], it.id);
-    toast("Image redimensionnée ajoutée à l'historique");
+    toast("Image ajoutée à l'historique");
   }, [addItems, toast]);
 
   /* ---------- Clavier ---------- */

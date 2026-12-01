@@ -35,7 +35,7 @@ export async function toPng(blob: Blob): Promise<Blob> {
 export const MAX_SIDE = 12000;
 
 /** Redimensionne en haute qualité ; repli par paliers de 50 % si le navigateur ignore resizeQuality. */
-export async function resizeBlob(blob: Blob, w: number, h: number, type: string): Promise<Blob> {
+export async function resizeBlob(blob: Blob, w: number, h: number, type: string, quality = 0.92): Promise<Blob> {
   const c = document.createElement("canvas"); c.width = w; c.height = h;
   const g = c.getContext("2d")!;
   let done = false;
@@ -54,5 +54,5 @@ export async function resizeBlob(blob: Blob, w: number, h: number, type: string)
     }
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(cur, 0, 0, w, h);
   }
-  return canvasToBlob(c, type, 0.92);
+  return canvasToBlob(c, type, quality);
 }

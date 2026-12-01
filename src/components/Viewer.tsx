@@ -148,7 +148,7 @@ export function Viewer({ it, view, setView, textSize, setTextSize, jsonPretty, s
               className="btn btn-ghost h-9 pointer-coarse:h-11 px-2.5 text-[13px]">
               <ScanText className="w-[18px] h-[18px]" /><span className="max-lg:hidden">Extraire le texte</span>
             </button>
-            <Tool I={Scaling} label="Redimensionner" kbd="R" onClick={onResize} />
+            <Tool I={Scaling} label="Taille et format" kbd="R" onClick={onResize} />
             <Tool I={Maximize2} label="Plein écran" kbd="F" onClick={() => apiRef.current?.toggleFs()} />
           </>}
           {entries.length > 0 && <Menu label="Convertir" I={WandSparkles} entries={entries} />}
