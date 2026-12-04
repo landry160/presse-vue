@@ -1,3 +1,5 @@
+<img src="logo/presse-vue.svg" width="112" alt="Logo de Presse-Vue">
+
 # Presse-Vue
 
 **Collez n'importe quoi, voyez-le en grand.** Une image copiée dans Word, une capture d'écran, du texte, un fichier : appuyez sur `Ctrl + V` (ou `⌘ + V`) et Presse-Vue l'affiche immédiatement.
