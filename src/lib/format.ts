@@ -34,8 +34,8 @@ export const extFor = (mime = "") => EXT[mime] || (mime.split("/")[1] || "bin").
 export const KIND: Record<Kind, { label: string; bg: string; sh: string }> = {
   image: { label: "Image", bg: "var(--gradient-primary)", sh: "var(--shadow-primary)" },
   text: { label: "Texte", bg: "var(--gradient-accent)", sh: "var(--shadow-accent)" },
-  html: { label: "Contenu riche", bg: "linear-gradient(135deg,#FFC800 0%,#FF5100 100%)", sh: "0 10px 20px rgba(255,81,0,.28)" },
-  file: { label: "Fichier", bg: "linear-gradient(135deg,#34e3a0 0%,#0e9f6e 100%)", sh: "0 10px 20px rgba(24,196,128,.3)" },
+  html: { label: "Contenu riche", bg: "var(--gradient-ocre)", sh: "var(--shadow-ocre)" },
+  file: { label: "Fichier", bg: "var(--gradient-sauge)", sh: "var(--shadow-sauge)" },
 };
 
 export function titleOf(it: Item): string {

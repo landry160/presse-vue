@@ -5,8 +5,8 @@ import { PasteZone } from "./PasteZone";
 const TILES = [
   { I: ImageIcon, t: "Images", d: "Captures, photos, images de Word ou du web", bg: "var(--gradient-primary)", sh: "var(--shadow-primary)" },
   { I: Type, t: "Texte", d: "Avec compteur, zoom et JSON formaté", bg: "var(--gradient-accent)", sh: "var(--shadow-accent)" },
-  { I: FileText, t: "Word & web", d: "Mise en forme conservée", bg: "linear-gradient(135deg,#FFC800,#FF5100)", sh: "0 10px 20px rgba(255,81,0,.28)" },
-  { I: File, t: "Fichiers", d: "Vidéo, audio, PDF, et plus", bg: "linear-gradient(135deg,#34e3a0,#0e9f6e)", sh: "0 10px 20px rgba(24,196,128,.3)" },
+  { I: FileText, t: "Word & web", d: "Mise en forme conservée", bg: "var(--gradient-ocre)", sh: "var(--shadow-ocre)" },
+  { I: File, t: "Fichiers", d: "Vidéo, audio, PDF, et plus", bg: "var(--gradient-sauge)", sh: "var(--shadow-sauge)" },
 ];
 
 export function EmptyState({ mac, onPaste }: { mac: boolean; onPaste: () => void }) {

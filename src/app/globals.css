@@ -31,12 +31,20 @@
   --shadow-primary: 0 10px 20px rgba(182, 95, 39, 0.3);
   --gradient-accent: linear-gradient(135deg, #3b2a20 0%, #16100c 100%);
   --shadow-accent: 0 10px 20px rgba(22, 16, 12, 0.28);
+  /* Tuiles « Word & web » (ocre) et « Fichiers » (sauge) : famille chaude du style Cuivre */
+  --gradient-ocre: linear-gradient(135deg, #d29a3a 0%, #9a6514 100%);
+  --shadow-ocre: 0 10px 20px rgba(154, 101, 20, 0.28);
+  --gradient-sauge: linear-gradient(135deg, #7e8f4e 0%, #4e5e2a 100%);
+  --shadow-sauge: 0 10px 20px rgba(78, 94, 42, 0.28);
   --success: #18c480; --danger: #ff2b5e; --warning: #ffc800;
   --orb1: rgba(222, 146, 78, 0.22); --orb2: rgba(244, 186, 96, 0.16); --orb3: rgba(190, 112, 70, 0.1);
   --primary-soft: #f6e8de;
 }
 .dark {
   --primary-soft: rgba(182, 95, 39, 0.2);
+  /* Espresso plus clair en sombre, pour que la tuile « Texte » ne se fonde pas dans le fond */
+  --gradient-accent: linear-gradient(135deg, #5b4334 0%, #2e211a 100%);
+  --shadow-accent: 0 10px 20px rgba(0, 0, 0, 0.35);
   --orb1: rgba(222, 146, 78, 0.15); --orb2: rgba(244, 186, 96, 0.08); --orb3: rgba(190, 112, 70, 0.08);
 }
 
