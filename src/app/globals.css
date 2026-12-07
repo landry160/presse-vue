@@ -34,8 +34,8 @@
   /* Tuiles « Word & web » (ocre) et « Fichiers » (sauge) : famille chaude du style Cuivre */
   --gradient-ocre: linear-gradient(135deg, #9a6514 0%, #6b450c 100%); /* blanc ≥ 4,95:1 sur tout le dégradé */
   --shadow-ocre: 0 10px 20px rgba(107, 69, 12, 0.3);
-  --gradient-sauge: linear-gradient(135deg, #7e8f4e 0%, #4e5e2a 100%);
-  --shadow-sauge: 0 10px 20px rgba(78, 94, 42, 0.28);
+  --gradient-sauge: linear-gradient(135deg, #64753c 0%, #3f4c21 100%); /* blanc ≥ 5,06:1 sur tout le dégradé */
+  --shadow-sauge: 0 10px 20px rgba(63, 76, 33, 0.3);
   --success: #18c480; --danger: #ff2b5e; --warning: #ffc800;
   --orb1: rgba(222, 146, 78, 0.22); --orb2: rgba(244, 186, 96, 0.16); --orb3: rgba(190, 112, 70, 0.1);
   --primary-soft: #f6e8de;
