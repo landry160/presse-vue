@@ -55,7 +55,7 @@ Chaque point doit exister dans la version Next.js.
 - [ ] ↑ / ↓ pour naviguer
 
 ## Apparence & divers
-- [ ] Modale Apparence : Clair / Sombre / Système + 5 couleurs, persistance `ui_theme`, suivi du système en direct
+- [ ] Modale Apparence : Clair / Sombre / Système (un seul thème de couleur, cuivre), persistance `ui_theme`, suivi du système en direct
 - [ ] Script anti-flash du thème
 - [ ] Toasts (succès / erreur / info), auto-fermeture 4 s
 - [ ] État vide : titre, explication avec touche Ctrl/⌘ selon l'OS, tuiles des types pris en charge

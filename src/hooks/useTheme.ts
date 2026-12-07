@@ -2,28 +2,23 @@
 import { useCallback, useEffect, useState } from "react";
 
 export type ThemeMode = "light" | "dark" | "system";
-export type Preset = "ocean" | "nature" | "crepuscule" | "royal" | "mono";
-export type Theme = { mode: ThemeMode; preset: Preset };
+/** Un seul thème de couleur (Cuivre) : seul le mode clair / sombre / système se règle. */
+export type Theme = { mode: ThemeMode };
 
-export const PRESETS: { id: Preset; label: string; bg: string }[] = [
-  { id: "ocean", label: "Océan", bg: "linear-gradient(135deg,#00C6FF,#0078FF)" },
-  { id: "nature", label: "Nature", bg: "linear-gradient(135deg,#5EE6B0,#0FA66B)" },
-  { id: "crepuscule", label: "Crépuscule", bg: "linear-gradient(135deg,#FFA62B,#FF6B00)" },
-  { id: "royal", label: "Royal", bg: "linear-gradient(135deg,#9b2cfa,#2c62fa)" },
-  { id: "mono", label: "Monochrome", bg: "linear-gradient(135deg,#64748b,#1e293b)" },
-];
+const DEFAULT: Theme = { mode: "system" };
+const MODES: readonly ThemeMode[] = ["light", "dark", "system"];
 
-const DEFAULT: Theme = { mode: "system", preset: "ocean" };
-
+/** Lit le réglage enregistré. Un ancien réglage (avec un « preset » de couleur) garde son mode ; le reste est ignoré. */
 function read(): Theme {
-  try { return { ...DEFAULT, ...JSON.parse(localStorage.getItem("ui_theme") || "{}") }; }
-  catch { return DEFAULT; }
+  try {
+    const s = JSON.parse(localStorage.getItem("ui_theme") || "{}");
+    return { mode: MODES.includes(s?.mode) ? s.mode : DEFAULT.mode };
+  } catch { return DEFAULT; }
 }
 
 function apply(t: Theme) {
   const dark = t.mode === "dark" || (t.mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dark);
-  document.documentElement.dataset.preset = t.preset;
 }
 
 /** Thème persistant (clé ui_theme), qui suit le réglage du système en direct en mode « Système ». */

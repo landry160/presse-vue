@@ -17,10 +17,10 @@ Sous Windows, une image copiée (dans Word, un PDF, une page web) reste « coinc
 - **Images** : zoom fluide à la molette ou au pincement, déplacement en glissant, poignées de coin pour redimensionner, plein écran, taille réelle.
 - **Redimensionner pour de vrai** : nouvelle taille en pixels (curseur, préréglages, proportions verrouillées), puis recopier, enregistrer ou ajouter à l'historique.
 - **Contenu Word / web** : aperçu avec mise en forme, texte brut, code HTML, et rendu image quand Word le fournit.
-- **Texte** : compteur de caractères, mots et lignes, taille du texte ajustable, JSON formaté, aperçu des couleurs (`#0078FF`).
+- **Texte** : compteur de caractères, mots et lignes, taille du texte ajustable, JSON formaté, aperçu des couleurs (`#B65F27`).
 - **Fichiers** : collez ou glissez-déposez — aperçu des vidéos, de l'audio, des PDF et des fichiers texte.
 - **Historique** local des 60 derniers éléments.
-- Mode clair / sombre / système, 5 thèmes de couleur, mobile et desktop.
+- Mode clair / sombre / système (style cuivré), mobile et desktop.
 
 ## Raccourcis
 
@@ -51,7 +51,6 @@ src/
   components/   un composant par bloc d'interface
   hooks/        useTheme
   lib/          logique pure : import du presse-papiers, images, stockage, visionneuse
-source/         version d'origine en un seul fichier HTML
 ```
 
 ## Lancer en local

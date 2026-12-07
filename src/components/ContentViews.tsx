@@ -26,7 +26,7 @@ export function SourceView({ html }: { html: string }) {
   return <pre className="absolute inset-0 overflow-auto thin-scroll p-5 sm:p-8 font-mono text-xs whitespace-pre-wrap break-all text-slate-700 dark:text-slate-300">{html}</pre>;
 }
 
-const FRAME_CSS = `<base target="_blank"><style>html{background:#fff}body{font-family:Inter,Calibri,system-ui,sans-serif;color:#0f172a;padding:28px;margin:0;font-size:16px;line-height:1.55}img{max-width:100%;height:auto}table{border-collapse:collapse}td,th{border:1px solid #cbd5e1;padding:4px 8px}</style>`;
+const FRAME_CSS = `<base target="_blank"><style>html{background:#fff}body{font-family:Inter,Calibri,system-ui,sans-serif;color:#1c1714;padding:28px;margin:0;font-size:16px;line-height:1.55}img{max-width:100%;height:auto}table{border-collapse:collapse}td,th{border:1px solid #d2c5ba;padding:4px 8px}</style>`;
 
 /** Aperçu du HTML collé dans une iframe isolée (aucun script ne s'exécute). */
 export function HtmlPreview({ html, hasImage }: { html: string; hasImage: boolean }) {

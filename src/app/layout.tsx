@@ -12,17 +12,18 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8f9fa" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0f18" },
+    { media: "(prefers-color-scheme: light)", color: "#faf7f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#100c0a" },
   ],
 };
 
-// Exécuté avant le premier rendu : applique le thème sauvegardé pour éviter le flash de mauvais thème.
-const themeScript = `(function(){try{var s=JSON.parse(localStorage.getItem('ui_theme')||'{}');var d=s.mode==='dark'||((s.mode||'system')==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark');document.documentElement.dataset.preset=s.preset||'ocean';}catch(e){}})();`;
+// Exécuté avant le premier rendu : applique le mode sauvegardé (clair / sombre / système) pour éviter le flash.
+// Son empreinte est recalculée par scripts/csp.mjs à chaque build.
+const themeScript = `(function(){try{var s=JSON.parse(localStorage.getItem('ui_theme')||'{}');var d=s.mode==='dark'||((s.mode||'system')==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark');}catch(e){}})();`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="fr-CA" data-preset="ocean" suppressHydrationWarning>
+    <html lang="fr-CA" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

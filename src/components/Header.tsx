@@ -1,5 +1,5 @@
 "use client";
-import { ClipboardPaste, Palette } from "lucide-react";
+import { ClipboardPaste, SunMoon } from "lucide-react";
 
 export function Header({ showPaste, onPaste, onSettings }: { showPaste: boolean; onPaste: () => void; onSettings: () => void }) {
   return (
@@ -21,7 +21,7 @@ export function Header({ showPaste, onPaste, onSettings }: { showPaste: boolean;
           </button>
         )}
         <button onClick={onSettings} aria-label="Apparence" className="btn-glass btn-press w-11 h-11 rounded-2xl flex items-center justify-center">
-          <Palette className="w-5 h-5" />
+          <SunMoon className="w-5 h-5" />
         </button>
       </div>
     </header>
